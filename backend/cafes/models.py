@@ -38,3 +38,28 @@ class CafeAmenities(models.Model):
     class Meta:
         managed = False
         db_table = "cafe_amenities"
+
+class FoodCategories(models.Model):
+    category_id = models.AutoField(primary_key=True)
+    name = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        managed = False
+        db_table = "food_categories"
+
+
+class CafeFoodCategories(models.Model):
+    pk = models.CompositePrimaryKey("cafe_id", "category_id")
+
+    cafe = models.ForeignKey(
+        Cafes,
+        on_delete=models.DO_NOTHING,
+    )
+    category = models.ForeignKey(
+        FoodCategories,
+        on_delete=models.DO_NOTHING,
+    )
+
+    class Meta:
+        managed = False
+        db_table = "cafe_food_categories"

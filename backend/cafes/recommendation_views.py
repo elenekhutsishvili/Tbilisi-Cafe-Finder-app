@@ -1,8 +1,11 @@
 
+from math import isfinite
+
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from .models import FoodCategories
 from .recommendation_service import get_cafes_for_recommendations
 from .scoring import recommend_cafes
 
@@ -24,6 +27,9 @@ VALID_SELECTIONS = {
 
 @api_view(["GET", "POST"])
 def recommendation_list(request):
+
+    user_lat = None
+    user_lon = None
 
     if request.method == "POST":
         data = request.data
@@ -76,28 +82,84 @@ def recommendation_list(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # 3. DISTANCE (NOT CONNECTED YET)
-        if data.get("max_distance_km") not in (None, ""):
+        # 3. DISTANCE PREFERENCE
+        raw_distance = data.get("max_distance_km")
+
+        try:
+            max_distance = (
+                int(raw_distance)
+                if raw_distance not in (None, "")
+                else None
+            )
+        except (ValueError, TypeError):
             return Response(
-                {"error": "Distance recommendations are not connected yet."},
+                {"error": "Invalid distance preference."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # 4. FOOD CATEGORY (NOT CONNECTED YET)
-        if data.get("preferred_food_category_id") not in (None, ""):
+        if max_distance is not None and max_distance not in (1, 3, 5):
             return Response(
-                {"error": "Food category recommendations are not connected yet."},
+                {"error": "Distance must be 1, 3, or 5 km."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        preferences = {
-            "max_price_level": max_price,
-            "max_distance_km": None,
-            "amenities": amenities,
-            "preferred_food_category_id": None,
-        }
+        # 4. FOOD CATEGORY PREFERENCE
+        raw_food = data.get("preferred_food_category_id")
 
-        # 5. NEIGHBORHOOD FILTER
+        try:
+            preferred_food = (
+                int(raw_food)
+                if raw_food not in (None, "")
+                else None
+            )
+        except (ValueError, TypeError):
+            return Response(
+                {"error": "Invalid food category."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if preferred_food is not None:
+            if not FoodCategories.objects.filter(
+                category_id=preferred_food
+            ).exists():
+                return Response(
+                    {"error": "Food category does not exist."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # 5. USER LOCATION
+        # Coordinates are required only for distance filtering.
+        if max_distance is not None:
+            raw_lat = data.get("user_latitude")
+            raw_lon = data.get("user_longitude")
+
+            if raw_lat in (None, "") or raw_lon in (None, ""):
+                return Response(
+                    {"error": "Location is required for distance filtering."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                user_lat = float(raw_lat)
+                user_lon = float(raw_lon)
+            except (ValueError, TypeError):
+                return Response(
+                    {"error": "Invalid location coordinates."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if (
+                not isfinite(user_lat)
+                or not isfinite(user_lon)
+                or not (-90 <= user_lat <= 90)
+                or not (-180 <= user_lon <= 180)
+            ):
+                return Response(
+                    {"error": "Location coordinates are out of range."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # 6. NEIGHBORHOOD FILTER
         neighborhood = data.get("neighborhood", "")
 
         if not isinstance(neighborhood, str):
@@ -107,6 +169,14 @@ def recommendation_list(request):
             )
 
         neighborhood = neighborhood.strip()
+
+        # 7. BUILD USER PREFERENCES
+        preferences = {
+            "max_price_level": max_price,
+            "max_distance_km": max_distance,
+            "amenities": amenities,
+            "preferred_food_category_id": preferred_food,
+        }
 
     else:
         # Default preferences for GET preview
@@ -122,10 +192,13 @@ def recommendation_list(request):
 
         neighborhood = ""
 
-    # 6. RETRIEVE CAFES FROM POSTGRESQL
-    cafes = get_cafes_for_recommendations()
+    # 8. RETRIEVE CAFES FROM POSTGRESQL
+    cafes = get_cafes_for_recommendations(
+        user_lat=user_lat,
+        user_lon=user_lon,
+    )
 
-    # 7. FILTER BY NEIGHBORHOOD
+    # 9. FILTER BY NEIGHBORHOOD
     if neighborhood:
         cafes = [
             cafe for cafe in cafes
@@ -133,13 +206,13 @@ def recommendation_list(request):
             == neighborhood.casefold()
         ]
 
-    # 8. SCORE AND RANK CAFES
+    # 10. SCORE AND RANK CAFES
     recommendations = recommend_cafes(
         preferences,
-        cafes
+        cafes,
     )
 
-    # 9. RETURN RESULTS
+    # 11. RETURN RESULTS
     return Response({
         "count": len(recommendations),
         "results": recommendations,

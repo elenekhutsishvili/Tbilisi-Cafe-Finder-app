@@ -1,13 +1,13 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+
 import NeighborhoodFilter from "../components/NeighborhoodFilter";
 import { getNeighborhoods } from "../services/cafeService";
-import { useTranslation } from "react-i18next";
 
 const initialPreferences = {
   neighborhood: "",
-  max_price_level: "",
   max_price_level: "",
   max_distance_km: "",
   preferred_food_category_id: "",
@@ -40,44 +40,51 @@ function Preference() {
   const { t } = useTranslation();
 
   const [preferences, setPreferences] = useState(initialPreferences);
-  const [message, setMessage] = useState(false);
+  const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-const [neighborhoods, setNeighborhoods] = useState([]);
-const [neighborhoodError, setNeighborhoodError] = useState("");
+  const [neighborhoods, setNeighborhoods] = useState([]);
+  const [neighborhoodError, setNeighborhoodError] = useState("");
 
-useEffect(() => {
-  let active = true;
+  // Load neighborhoods from Django
+  useEffect(() => {
+    let active = true;
 
-  async function loadNeighborhoods() {
-    try {
-      const results = await getNeighborhoods();
+    async function loadNeighborhoods() {
+      try {
+        const results = await getNeighborhoods();
 
-      if (active) {
-        setNeighborhoods(results);
-      }
-    } catch {
-      if (active) {
-        setNeighborhoodError("Could not load neighborhoods.");
+        if (active) {
+          setNeighborhoods(results);
+          setNeighborhoodError("");
+        }
+      } catch {
+        if (active) {
+          setNeighborhoodError(
+            "Could not load neighborhoods."
+          );
+        }
       }
     }
-  }
 
-  loadNeighborhoods();
+    loadNeighborhoods();
 
-  return () => {
-    active = false;
-  };
-}, []);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-
+  // Update a regular preference
   function updatePreference(field, value) {
     setPreferences((previous) => ({
       ...previous,
       [field]: value,
     }));
-    setMessage(false);
+
+    setMessage("");
   }
 
+  // Update an amenity preference
   function updateAmenity(amenity, value) {
     setPreferences((previous) => ({
       ...previous,
@@ -86,60 +93,112 @@ useEffect(() => {
         [amenity]: value,
       },
     }));
-    setMessage(false);
+
+    setMessage("");
   }
 
- 
-async function handleSubmit(event) {
-  event.preventDefault();
-  setMessage("");
-
-  // These features are not connected yet
-  if (
-    preferences.max_distance_km !== "" ||
-    preferences.preferred_food_category_id !== ""
-  ) {
-    setMessage(
-      "Distance and food category recommendations are not available yet. Please select No Preference for both."
-    );
-    return;
-  }
-
-  try {
-    const response = await fetch(
-      "http://127.0.0.1:8000/api/recommendations/",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(preferences),
+  // Obtain browser location when distance is selected
+  function getUserLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(
+          new Error(
+            "Your browser does not support location access."
+          )
+        );
+        return;
       }
-    );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.error || "Failed to get recommendations."
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        reject,
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 30000,
+        }
       );
+    });
+  }
+
+  // Submit preferences to Django
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    if (isSubmitting) {
+      return;
     }
 
-    // Pass personalized results to the recommendations page
-    navigate("/recommendations-preview", {
-      state: {
-        recommendations: data.results,
-      },
-    });
+    setMessage("");
+    setIsSubmitting(true);
 
-  } catch (error) {
-    setMessage(
-      error.message || "Could not load recommendations."
-    );
-    setMessage(true);
+    try {
+      // Copy selected preferences
+      const payload = {
+        ...preferences,
+      };
+
+      // Request GPS only when distance filtering is selected
+      if (preferences.max_distance_km !== "") {
+        const position = await getUserLocation();
+
+        payload.user_latitude =
+          position.coords.latitude;
+
+        payload.user_longitude =
+          position.coords.longitude;
+      }
+
+      // Send preferences to the recommendation API
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/recommendations/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Failed to get recommendations."
+        );
+      }
+
+      // Pass results to the recommendation preview page
+      navigate("/recommendations-preview", {
+        state: {
+          recommendations: data.results,
+        },
+      });
+    } catch (error) {
+      // Browser geolocation errors
+      if (error.code === 1) {
+        setMessage(
+          "Location permission was denied. Please allow location access to use distance filtering."
+        );
+      } else if (error.code === 2) {
+        setMessage(
+          "Your location is unavailable. Please check your device location settings."
+        );
+      } else if (error.code === 3) {
+        setMessage(
+          "Getting your location took too long. Please try again."
+        );
+      } else {
+        setMessage(
+          error.message ||
+            "Could not load recommendations."
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   }
-}
-
 
   return (
     <main className="page-content">
@@ -148,23 +207,22 @@ async function handleSubmit(event) {
       <p>{t("preferences.description")}</p>
 
       <form onSubmit={handleSubmit}>
+        {/* Neighborhood preference */}
+        <h3>Neighborhood</h3>
 
-<h3>Neighborhood</h3>
+        <NeighborhoodFilter
+          neighborhoods={neighborhoods}
+          selectedNeighborhood={preferences.neighborhood}
+          onChange={(value) =>
+            updatePreference("neighborhood", value)
+          }
+        />
 
-<NeighborhoodFilter
-  neighborhoods={neighborhoods}
-  selectedNeighborhood={preferences.neighborhood}
-  onChange={(value) =>
-    updatePreference("neighborhood", value)
-  }
-/>
+        {neighborhoodError && (
+          <p role="alert">{neighborhoodError}</p>
+        )}
 
-{neighborhoodError && (
-  <p role="alert">{neighborhoodError}</p>
-)}
-
-        <h3>Price Range</h3>
-        <label htmlFor="price">Maximum preferred price: </label>
+        {/* Price preference */}
         <h3>{t("preferences.priceRange")}</h3>
 
         <label htmlFor="price">
@@ -175,23 +233,30 @@ async function handleSubmit(event) {
           id="price"
           value={preferences.max_price_level}
           onChange={(event) =>
-            updatePreference("max_price_level", event.target.value)
+            updatePreference(
+              "max_price_level",
+              event.target.value
+            )
           }
         >
           <option value="">
             {t("preferences.noPreference")}
           </option>
+
           <option value="1">
             {t("preferences.affordable")}
           </option>
+
           <option value="2">
             {t("preferences.moderate")}
           </option>
+
           <option value="3">
             {t("preferences.expensive")}
           </option>
         </select>
 
+        {/* Distance preference */}
         <h3>{t("preferences.distance")}</h3>
 
         <label htmlFor="distance">
@@ -202,40 +267,58 @@ async function handleSubmit(event) {
           id="distance"
           value={preferences.max_distance_km}
           onChange={(event) =>
-            updatePreference("max_distance_km", event.target.value)
+            updatePreference(
+              "max_distance_km",
+              event.target.value
+            )
           }
         >
           <option value="">
             {t("preferences.noPreference")}
           </option>
+
           <option value="1">1 km</option>
           <option value="3">3 km</option>
           <option value="5">5 km</option>
         </select>
 
+        {/* Amenity preferences */}
         <h3>{t("preferences.amenities")}</h3>
 
-        <p>{t("preferences.amenitiesDescription")}</p>
+        <p>
+          {t("preferences.amenitiesDescription")}
+        </p>
 
         {amenities.map((amenity) => (
-          <div key={amenity} style={{ marginBottom: "16px" }}>
+          <div
+            key={amenity}
+            style={{ marginBottom: "16px" }}
+          >
             <label htmlFor={amenity}>
-              {t(`amenityFilter.options.${amenity}`)}:{" "}
+              {t(
+                `amenityFilter.options.${amenity}`
+              )}
+              :{" "}
             </label>
 
             <select
               id={amenity}
               value={preferences.amenities[amenity]}
               onChange={(event) =>
-                updateAmenity(amenity, event.target.value)
+                updateAmenity(
+                  amenity,
+                  event.target.value
+                )
               }
             >
               <option value="no_preference">
                 {t("preferences.noPreference")}
               </option>
+
               <option value="preferred">
                 {t("preferences.preferred")}
               </option>
+
               <option value="required">
                 {t("preferences.required")}
               </option>
@@ -243,6 +326,7 @@ async function handleSubmit(event) {
           </div>
         ))}
 
+        {/* Food category preference */}
         <h3>{t("preferences.foodCategory")}</h3>
 
         <label htmlFor="food">
@@ -251,7 +335,9 @@ async function handleSubmit(event) {
 
         <select
           id="food"
-          value={preferences.preferred_food_category_id}
+          value={
+            preferences.preferred_food_category_id
+          }
           onChange={(event) =>
             updatePreference(
               "preferred_food_category_id",
@@ -264,20 +350,32 @@ async function handleSubmit(event) {
           </option>
 
           {foodCategories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {t(`preferences.foodCategories.${category.key}`)}
+            <option
+              key={category.id}
+              value={category.id}
+            >
+              {t(
+                `preferences.foodCategories.${category.key}`
+              )}
             </option>
           ))}
         </select>
 
+        {/* Submit preferences */}
         <div style={{ marginTop: "24px" }}>
-          <button type="submit">
-            {t("preferences.save")}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Loading..."
+              : t("preferences.save")}
           </button>
         </div>
 
+        {/* Display errors */}
         {message && (
-          <p role="status">{t("preferences.success")}</p>
+          <p role="alert">{message}</p>
         )}
       </form>
     </main>
