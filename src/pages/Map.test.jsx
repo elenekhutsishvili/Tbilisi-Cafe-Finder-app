@@ -100,20 +100,65 @@ vi.mock("../hooks/useDebounce", () => ({
   default: (value) => value,
 }));
 
+// Interactive amenity filter mock.
 vi.mock("../components/AmenityFilter", () => ({
-  default: () => null,
+  default: ({ selectedAmenities, onChange }) => (
+    <label>
+      <input
+        type="checkbox"
+        checked={selectedAmenities.includes("wifi")}
+        onChange={(event) =>
+          onChange(
+            event.target.checked
+              ? [...selectedAmenities, "wifi"]
+              : selectedAmenities.filter(
+                  (item) => item !== "wifi"
+                )
+          )
+        }
+      />
+      Wi-Fi
+    </label>
+  ),
 }));
 
+// Interactive price filter mock.
 vi.mock("../components/PriceFilter", () => ({
-  default: () => null,
+  default: ({ selectedMaxPrice, onChange }) => (
+    <select
+      aria-label="Maximum price"
+      value={selectedMaxPrice}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">Any price</option>
+      <option value="2">$$</option>
+    </select>
+  ),
 }));
 
+// Interactive neighborhood filter mock.
 vi.mock("../components/NeighborhoodFilter", () => ({
-  default: () => null,
+  default: ({
+    neighborhoods,
+    selectedNeighborhood,
+    onChange,
+  }) => (
+    <select
+      aria-label="Neighborhood"
+      value={selectedNeighborhood}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">All neighborhoods</option>
+      {neighborhoods.map((name) => (
+        <option key={name} value={name}>
+          {name}
+        </option>
+      ))}
+    </select>
+  ),
 }));
 
 // Mock Leaflet to test the page independently.
-
 vi.mock("../components/map/CafeMap", () => ({
   default: ({
     userCoordinates,
@@ -122,12 +167,20 @@ vi.mock("../components/map/CafeMap", () => ({
     maxDistanceKm,
     distanceSortOrder,
     searchQuery,
+    minRating,
+    selectedAmenities,
+    selectedNeighborhood,
+    selectedMaxPrice,
   }) => (
     <div
       data-testid="cafe-map"
       data-max-distance={maxDistanceKm ?? "any"}
       data-distance-sort={distanceSortOrder}
       data-search-query={searchQuery}
+      data-min-rating={minRating}
+      data-amenities={selectedAmenities.join(",")}
+      data-neighborhood={selectedNeighborhood}
+      data-max-price={selectedMaxPrice}
       data-user-latitude={
         userCoordinates?.latitude ?? ""
       }
@@ -152,7 +205,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 
   mocks.language = "en";
-  mocks.getNeighborhoods.mockResolvedValue([]);
+  mocks.getNeighborhoods.mockResolvedValue(["Vake"]);
   mocks.getNearbyCafes.mockResolvedValue([nearbyCafe]);
 
   vi.stubGlobal("navigator", {
@@ -473,7 +526,6 @@ describe("Map nearby cafés", () => {
   });
 });
 
-
 describe("Map distance filtering and sorting", () => {
   it("does not request location automatically", () => {
     render(<MapPage />);
@@ -687,5 +739,165 @@ describe("Map distance filtering and sorting", () => {
     expect(
       screen.queryByTestId("user-location-marker")
     ).toBeNull();
+  });
+});
+
+describe("Map combined filtering", () => {
+  it("combines rating and text search", () => {
+    render(<MapPage />);
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "coffee" },
+    });
+
+    fireEvent.change(
+      screen.getByLabelText("map.minimumRating"),
+      { target: { value: "4" } }
+    );
+
+    const map = screen.getByTestId("cafe-map");
+
+    expect(
+      map.getAttribute("data-search-query")
+    ).toBe("coffee");
+
+    expect(
+      map.getAttribute("data-min-rating")
+    ).toBe("4");
+  });
+
+  it("combines rating, search, and distance", async () => {
+    render(<MapPage />);
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "coffee" },
+    });
+
+    fireEvent.change(
+      screen.getByLabelText("map.minimumRating"),
+      { target: { value: "4.5" } }
+    );
+
+    await act(async () => {
+      fireEvent.change(
+        screen.getByLabelText("Maximum distance"),
+        { target: { value: "3" } }
+      );
+    });
+
+    await waitFor(() => {
+      const map = screen.getByTestId("cafe-map");
+
+      expect(
+        map.getAttribute("data-max-distance")
+      ).toBe("3");
+
+      expect(
+        map.getAttribute("data-min-rating")
+      ).toBe("4.5");
+
+      expect(
+        map.getAttribute("data-search-query")
+      ).toBe("coffee");
+    });
+  });
+
+  it("preserves search and distance when rating is cleared", async () => {
+    render(<MapPage />);
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "coffee" },
+    });
+
+    fireEvent.change(
+      screen.getByLabelText("map.minimumRating"),
+      { target: { value: "4" } }
+    );
+
+    await act(async () => {
+      fireEvent.change(
+        screen.getByLabelText("Maximum distance"),
+        { target: { value: "3" } }
+      );
+    });
+
+    fireEvent.change(
+      screen.getByLabelText("map.minimumRating"),
+      { target: { value: "" } }
+    );
+
+    await waitFor(() => {
+      const map = screen.getByTestId("cafe-map");
+
+      expect(
+        map.getAttribute("data-min-rating")
+      ).toBe("");
+
+      expect(
+        map.getAttribute("data-max-distance")
+      ).toBe("3");
+
+      expect(
+        map.getAttribute("data-search-query")
+      ).toBe("coffee");
+    });
+  });
+});
+
+describe("Map all filters combined", () => {
+  it("preserves neighborhood, amenities, price, rating, and search", async () => {
+    render(<MapPage />);
+
+    // Wait until neighborhoods finish loading.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("option", { name: "Vake" })
+      ).toBeTruthy();
+    });
+
+    fireEvent.change(
+      screen.getByLabelText("Neighborhood"),
+      { target: { value: "Vake" } }
+    );
+
+    fireEvent.click(screen.getByLabelText("Wi-Fi"));
+
+    fireEvent.change(
+      screen.getByLabelText("Maximum price"),
+      { target: { value: "2" } }
+    );
+
+    fireEvent.change(
+      screen.getByLabelText("map.minimumRating"),
+      { target: { value: "4" } }
+    );
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "coffee" },
+    });
+
+    await waitFor(() => {
+      const map = screen.getByTestId("cafe-map");
+
+      expect(
+        map.getAttribute("data-amenities")
+      ).toBe("wifi");
+
+      expect(
+        map.getAttribute("data-neighborhood")
+      ).toBe("Vake");
+
+      expect(
+        map.getAttribute("data-max-price")
+      ).toBe("2");
+
+      expect(
+        map.getAttribute("data-min-rating")
+      ).toBe("4");
+
+      expect(
+        map.getAttribute("data-search-query")
+      ).toBe("coffee");
+    });
   });
 });
