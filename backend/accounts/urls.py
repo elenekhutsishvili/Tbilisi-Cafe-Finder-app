@@ -8,7 +8,10 @@ from .views import (
     MeView,
     ModeratorRequestView,
     ReactivateAccountView,
+    PasswordResetConfirmView,
+    PasswordResetRequestView,
     RegisterView,
+    VerifyEmailView,
 )
 
 from .views import (
@@ -51,4 +54,19 @@ urlpatterns = [
          AdminReviewModeratorRequestView.as_view(),
          name="admin-review-moderator-request",
      ),
+    path(
+         "password-reset/",
+         PasswordResetRequestView.as_view(),
+         name="password-reset-request",
+     ),
+     path(
+          "password-reset/<uidb64>/<token>/",
+          PasswordResetConfirmView.as_view(),
+          name="password-reset-confirm",
+     ),
+     path(
+          "verify-email/<uidb64>/<token>/",
+          VerifyEmailView.as_view(),
+          name="verify-email",
+),
 ]

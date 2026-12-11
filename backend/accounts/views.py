@@ -1,3 +1,15 @@
+import hmac
+import hashlib
+import secrets
+from datetime import timedelta
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import (
+    urlsafe_base64_decode,
+    urlsafe_base64_encode,
+)
 from django.contrib.auth import authenticate
 from django.utils import timezone
 from rest_framework import status
@@ -11,26 +23,108 @@ from .serializers import (
     RegistrationSerializer,
     UserSerializer,
 )
-from .models import ModeratorRequest, User
+from .models import EmailVerification, ModeratorRequest, User
+
+def hash_verification_token(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
+
 
     def post(self, request):
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         user = serializer.save()
-        token = Token.objects.create(user=user)
+
+        raw_token = secrets.token_urlsafe(32)
+
+        EmailVerification.objects.create(
+            user=user,
+            token_hash=hash_verification_token(raw_token),
+            expires_at=timezone.now() + timedelta(hours=24),
+        )
+
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+
+        verification_url = (
+            f"{settings.FRONTEND_URL}/verify-email/"
+            f"{uid}/{raw_token}"
+        )
+
+        send_mail(
+            subject="Verify your Tbilisi Café Finder email",
+            message=(
+                "Welcome to Tbilisi Café Finder.\n\n"
+                "Verify your email by opening this link:\n\n"
+                f"{verification_url}\n\n"
+                "This link expires in 24 hours."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+        )
 
         return Response(
             {
-                "token": token.key,
+                "detail": (
+                    "Registration successful. "
+                    "Please verify your email before logging in."
+                ),
                 "user": UserSerializer(user).data,
             },
             status=status.HTTP_201_CREATED,
         )
+class VerifyEmailView(APIView):
+    permission_classes = [AllowAny]
 
+    def get(self, request, uidb64, token):
+        try:
+            user_id = force_str(urlsafe_base64_decode(uidb64))
+            user = User.objects.get(pk=user_id)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response(
+                {"detail": "Invalid verification link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        verification = getattr(user, "email_verification", None)
+
+        if verification is None:
+            return Response(
+                {"detail": "Invalid verification link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if verification.verified_at is not None:
+            return Response(
+                {"detail": "Email has already been verified."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if verification.expires_at < timezone.now():
+            return Response(
+                {"detail": "This verification link has expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not hmac.compare_digest(
+            verification.token_hash,
+            hash_verification_token(token),
+        ):
+            return Response(
+                {"detail": "Invalid verification link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        verification.verified_at = timezone.now()
+        verification.save(update_fields=["verified_at"])
+
+        return Response(
+            {"detail": "Email verified successfully."},
+            status=status.HTTP_200_OK,
+        )
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
@@ -60,8 +154,6 @@ class LoginView(APIView):
                 },
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-
-        token, created = Token.objects.get_or_create(user=user)
 
         return Response(
             {
@@ -171,7 +263,15 @@ class ReactivateAccountView(APIView):
                 "inactive_since",
             ]
         )
+        verification = getattr(user, "email_verification", None)
 
+        if verification is not None and verification.verified_at is None:
+            return Response(
+                {
+                    "detail": "Please verify your email before logging in."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
         token, created = Token.objects.get_or_create(user=user)
 
         return Response(
@@ -308,5 +408,111 @@ class AdminReviewModeratorRequestView(APIView):
 
         return Response(
             ModeratorRequestSerializer(moderator_request).data,
+            status=status.HTTP_200_OK,
+        )
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email", "").strip().lower()
+
+        if not email:
+            return Response(
+                {"detail": "Email is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+        ).first()
+
+        if user is not None:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+
+            reset_url = (
+                f"{settings.FRONTEND_URL}/reset-password/"
+                f"{uid}/{token}"
+            )
+
+            send_mail(
+                subject="Reset your Tbilisi Café Finder password",
+                message=(
+                    "Use the following link to reset your password:\n\n"
+                    f"{reset_url}\n\n"
+                    "This link can only be used once."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+            )
+
+        return Response(
+            {
+                "detail": (
+                    "If an active account exists with this email, "
+                    "a password-reset link has been sent."
+                )
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, uidb64, token):
+        new_password = request.data.get("password", "")
+        password_confirmation = request.data.get(
+            "password_confirmation",
+            "",
+        )
+
+        if len(new_password) < 8:
+            return Response(
+                {
+                    "detail": (
+                        "Password must contain at least 8 characters."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if new_password != password_confirmation:
+            return Response(
+                {"detail": "Passwords do not match."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            user_id = force_str(urlsafe_base64_decode(uidb64))
+            user = User.objects.get(
+                pk=user_id,
+                is_active=True,
+            )
+        except (
+            TypeError,
+            ValueError,
+            OverflowError,
+            User.DoesNotExist,
+        ):
+            return Response(
+                {"detail": "Invalid or expired reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not default_token_generator.check_token(user, token):
+            return Response(
+                {"detail": "Invalid or expired reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+
+        Token.objects.filter(user=user).delete()
+
+        return Response(
+            {"detail": "Password has been reset successfully."},
             status=status.HTTP_200_OK,
         )

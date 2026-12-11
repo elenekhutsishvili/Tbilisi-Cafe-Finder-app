@@ -156,3 +156,6 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.TokenAuthentication",
     ],
 }
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "no-reply@tbilisicafefinder.local"
+FRONTEND_URL = "http://localhost:5173"

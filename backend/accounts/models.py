@@ -147,3 +147,31 @@ class ModeratorRequest(models.Model):
     class Meta:
         db_table = "moderator_requests"
         ordering = ["-requested_at"]
+class EmailVerification(models.Model):
+    verification_id = models.AutoField(primary_key=True)
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="email_verification",
+        db_column="user_id",
+    )
+
+    token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    expires_at = models.DateTimeField()
+
+    verified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        db_table = "email_verifications"
