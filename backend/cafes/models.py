@@ -182,3 +182,26 @@ class PreferenceAmenities(models.Model):
     class Meta:
         managed = False
         db_table = "preference_amenities"
+
+class Favorite(models.Model):
+    pk = models.CompositePrimaryKey("user_id", "cafe_id")
+
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.DO_NOTHING,
+        db_column="user_id",
+        related_name="favorites",
+    )
+
+    cafe = models.ForeignKey(
+        Cafes,
+        on_delete=models.DO_NOTHING,
+        db_column="cafe_id",
+        related_name="favorites",
+    )
+
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "favorites"
