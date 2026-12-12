@@ -7,6 +7,7 @@ from .image_views import (
     set_primary_cafe_image,
 )
 from .review_moderation_views import moderate_review
+from .reviews_views import CafeReviewsView, ReviewDetailView
 
 urlpatterns = [
     path(
@@ -43,5 +44,15 @@ urlpatterns = [
         "reviews/<int:review_id>/moderate/",
         moderate_review,
         name="review-moderate",
+    ),
+        path(
+        "<int:cafe_id>/reviews/",
+        CafeReviewsView.as_view(),
+        name="cafe-reviews",
+    ),
+    path(
+        "reviews/<int:review_id>/",
+        ReviewDetailView.as_view(),
+        name="review-detail",
     ),
 ]
