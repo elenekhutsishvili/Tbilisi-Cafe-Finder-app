@@ -21,6 +21,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from cafes.recommendation_views import recommendation_list
 from cafes.preferences_views import PreferencesView
+from cafes.favorites_views import favorites_list, favorite_delete
 
 def health_check(request):
     return JsonResponse({
@@ -36,6 +37,8 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/recommendations/", recommendation_list, name="recommendations"),
     path("api/preferences/", PreferencesView.as_view(), name="preferences"),
+    path("api/favorites/",favorites_list,name="favorites-list",),
+    path("api/favorites/<int:cafe_id>/",favorite_delete,name="favorite-delete", ),
 ]
 
 
