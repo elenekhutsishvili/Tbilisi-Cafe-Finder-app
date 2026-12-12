@@ -67,7 +67,7 @@ CREATE TABLE cafes (
     price_level SMALLINT NOT NULL,
 
     opening_hours TEXT,
-    image_url VARCHAR(500),
+    image_url JSONB DEFAULT '[]'::jsonb,
 
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
 

@@ -1,19 +1,4 @@
--- =========================================================
--- TBILISI CAFE FINDER
--- SEED DATA
--- =========================================================
--- This file populates the database with initial roles,
--- amenities, food categories, fictional cafes,
--- and their relationships.
---
--- Run schema.sql before running this file.
--- =========================================================
-
-
--- =========================================================
 -- 1. ROLES
--- =========================================================
-
 INSERT INTO roles (role_id, role_name)
 VALUES
     (1, 'Regular User'),
@@ -21,10 +6,7 @@ VALUES
     (3, 'Moderator');
 
 
--- =========================================================
 -- 2. AMENITIES
--- =========================================================
-
 INSERT INTO amenities (name_en, name_ka)
 VALUES
     ('Wi-Fi', 'Wi-Fi'),
@@ -34,10 +16,7 @@ VALUES
     ('Pet Friendly', 'შინაური ცხოველებისთვის შესაფერისი');
 
 
--- =========================================================
 -- 3. FOOD CATEGORIES
--- =========================================================
-
 INSERT INTO food_categories (name_en, name_ka)
 VALUES
     ('Georgian', 'ქართული'),
@@ -46,10 +25,7 @@ VALUES
     ('Italian', 'იტალიური');
 
 
--- =========================================================
 -- 4. FICTIONAL CAFES
--- =========================================================
-
 INSERT INTO cafes
 (
     name_en,
@@ -367,10 +343,178 @@ VALUES
     '09:00-23:00'
 );
 
+WITH image_data(cafe_id, images) AS (
+    VALUES
+    (
+        1,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_1/1-outside.jpg',
+            '/static/cafe_images/cafe_1/1-interior.jpg',
+            '/static/cafe_images/cafe_1/1-food.jpg'
+        )
+    ),
+    (
+        2,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_2/2-outside.jpg',
+            '/static/cafe_images/cafe_2/2-interior.jpg',
+            '/static/cafe_images/cafe_2/2-food.jpg'
+        )
+    ),
+    (
+        3,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_3/3-outside.jpg',
+            '/static/cafe_images/cafe_3/3-interior.jpg',
+            '/static/cafe_images/cafe_3/3-food.jpg'
+        )
+    ),
+    (
+        4,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_4/4-outside.jpg',
+            '/static/cafe_images/cafe_4/4-interior.jpg',
+            '/static/cafe_images/cafe_4/4-food.jpg'
+        )
+    ),
+    (
+        5,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_5/5-outside.jpg',
+            '/static/cafe_images/cafe_5/5-interior.jpg',
+            '/static/cafe_images/cafe_5/5-food.jpg'
+        )
+    ),
+    (
+        6,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_6/6-outside.jpg',
+            '/static/cafe_images/cafe_6/6-interior.jpg',
+            '/static/cafe_images/cafe_6/6-food.jpg'
+        )
+    ),
+    (
+        7,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_7/7-outside.jpg',
+            '/static/cafe_images/cafe_7/7-interior.jpg',
+            '/static/cafe_images/cafe_7/7-food.jpg'
+        )
+    ),
+    (
+        8,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_8/8-outside.jpg',
+            '/static/cafe_images/cafe_8/8-interior.jpg',
+            '/static/cafe_images/cafe_8/8-food.jpg'
+        )
+    ),
+    (
+        9,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_9/9-outside.jpg',
+            '/static/cafe_images/cafe_9/9-interior.jpg',
+            '/static/cafe_images/cafe_9/9-food.jpg'
+        )
+    ),
+    (
+        10,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_10/10-outside.jpg',
+            '/static/cafe_images/cafe_10/10-interior.jpg',
+            '/static/cafe_images/cafe_10/10-food.jpg'
+        )
+    ),
+    (
+        11,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_11/11-outside.jpg',
+            '/static/cafe_images/cafe_11/11-interior.jpg',
+            '/static/cafe_images/cafe_11/11-food.jpg'
+        )
+    ),
+    (
+        12,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_12/12-outside.jpg',
+            '/static/cafe_images/cafe_12/12-interior.jpg',
+            '/static/cafe_images/cafe_12/12-food.jpg'
+        )
+    ),
+    (
+        13,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_13/13-outside.jpg',
+            '/static/cafe_images/cafe_13/13-interior.jpg',
+            '/static/cafe_images/cafe_13/13-food.jpg'
+        )
+    ),
+    (
+        14,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_14/14-outside.jpg',
+            '/static/cafe_images/cafe_14/14-interior.jpg',
+            '/static/cafe_images/cafe_14/14-food.jpg'
+        )
+    ),
+    (
+        15,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_15/15-outside.jpg',
+            '/static/cafe_images/cafe_15/15-interior.jpg',
+            '/static/cafe_images/cafe_15/15-food.jpg'
+        )
+    ),
+    (
+        16,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_16/16-outside.jpg',
+            '/static/cafe_images/cafe_16/16-interior.jpg',
+            '/static/cafe_images/cafe_16/16-food.jpg'
+        )
+    ),
+    (
+        17,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_17/17-outside.jpg',
+            '/static/cafe_images/cafe_17/17-interior.jpg',
+            '/static/cafe_images/cafe_17/17-food.jpg'
+        )
+    ),
+    (
+        18,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_18/18-outside.jpg',
+            '/static/cafe_images/cafe_18/18-interior.jpg',
+            '/static/cafe_images/cafe_18/18-food.jpg'
+        )
+    ),
+    (
+        19,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_19/19-outside.jpg',
+            '/static/cafe_images/cafe_19/19-interior.jpg',
+            '/static/cafe_images/cafe_19/19-food.jpg'
+        )
+    ),
+    (
+        20,
+        jsonb_build_array(
+            '/static/cafe_images/cafe_20/20-outside.jpg',
+            '/static/cafe_images/cafe_20/20-interior.jpg',
+            '/static/cafe_images/cafe_20/20-food.jpg'
+        )
+    )
+)
 
--- =========================================================
+UPDATE cafes AS c
+SET image_url = image_data.images
+FROM image_data
+WHERE c.cafe_id = image_data.cafe_id;
+
+
+
 -- 5. CAFE AMENITIES
--- =========================================================
 --
 -- Amenity IDs:
 -- 1 = Wi-Fi
@@ -378,8 +522,6 @@ VALUES
 -- 3 = Laptop Friendly
 -- 4 = Outdoor Seating
 -- 5 = Pet Friendly
--- =========================================================
-
 INSERT INTO cafe_amenities (cafe_id, amenity_id)
 VALUES
 
@@ -444,17 +586,14 @@ VALUES
 (20, 1), (20, 2), (20, 4);
 
 
--- =========================================================
+
 -- 6. CAFE FOOD CATEGORIES
--- =========================================================
 --
 -- Category IDs:
 -- 1 = Georgian
 -- 2 = Asian
 -- 3 = Mexican
 -- 4 = Italian
--- =========================================================
-
 INSERT INTO cafe_food_categories (cafe_id, category_id)
 VALUES
 
