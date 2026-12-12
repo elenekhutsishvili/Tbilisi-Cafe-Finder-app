@@ -4,7 +4,8 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from .models import FoodCategories
+from .models import FoodCategories, UserPreferences
+from .preferences_views import serialize_saved_preferences
 from .recommendation_service import get_cafes_for_recommendations
 from .scoring import recommend_cafes
 
@@ -189,7 +190,7 @@ def recommendation_list(request):
         }
 
     else:
-        # Default preferences for GET preview
+        # Default preferences for users who have not saved any.
         preferences = {
             "max_price_level": 2,
             "max_distance_km": None,
@@ -200,7 +201,58 @@ def recommendation_list(request):
             "preferred_food_category_id": None,
         }
 
+        # Use saved preferences for authenticated users.
+        if request.user.is_authenticated:
+            saved = UserPreferences.objects.filter(
+                user=request.user
+            ).first()
+
+            if saved is not None:
+                data = serialize_saved_preferences(saved)
+
+                preferences = {
+                    "max_price_level": data["max_price_level"],
+                    "max_distance_km": data["max_distance_km"],
+                    "amenities": data["amenities"],
+                    "preferred_food_category_id": data[
+                        "preferred_food_category_id"
+                    ],
+                }
+
         neighborhood = ""
+
+        # Optional user location from GET query parameters.
+        raw_lat = request.query_params.get("lat")
+        raw_lon = request.query_params.get("lng")
+
+        if raw_lat is not None or raw_lon is not None:
+            if raw_lat in (None, "") or raw_lon in (None, ""):
+                return Response(
+                    {"error": "Both lat and lng are required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                user_lat = float(raw_lat)
+                user_lon = float(raw_lon)
+            except (ValueError, TypeError):
+                return Response(
+                    {"error": "Invalid location coordinates."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if (
+                not isfinite(user_lat)
+                or not isfinite(user_lon)
+                or not (-90 <= user_lat <= 90)
+                or not (-180 <= user_lon <= 180)
+            ):
+                return Response(
+                    {"error": "Location coordinates are out of range."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+
 
     # 8. RETRIEVE CAFES FROM POSTGRESQL
     cafes = get_cafes_for_recommendations(

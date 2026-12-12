@@ -121,3 +121,64 @@ class Review(models.Model):
     class Meta:
         managed = False
         db_table = "reviews"
+
+
+
+class UserPreferences(models.Model):
+    user = models.OneToOneField(
+        "accounts.User",
+        on_delete=models.DO_NOTHING,
+        primary_key=True,
+        db_column="user_id",
+        related_name="saved_preferences",
+    )
+
+    max_price_level = models.SmallIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    max_distance_km = models.SmallIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    preferred_food_category = models.ForeignKey(
+        FoodCategories,
+        on_delete=models.DO_NOTHING,
+        null=True,
+        blank=True,
+        db_column="preferred_food_category_id",
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        managed = False
+        db_table = "user_preferences"
+
+
+class PreferenceAmenities(models.Model):
+    pk = models.CompositePrimaryKey(
+        "user_id",
+        "amenity_id",
+    )
+
+    user = models.ForeignKey(
+        UserPreferences,
+        on_delete=models.DO_NOTHING,
+        db_column="user_id",
+        related_name="amenity_selections",
+    )
+
+    amenity = models.ForeignKey(
+        Amenities,
+        on_delete=models.DO_NOTHING,
+        db_column="amenity_id",
+    )
+
+    selection = models.CharField(max_length=20)
+
+    class Meta:
+        managed = False
+        db_table = "preference_amenities"
