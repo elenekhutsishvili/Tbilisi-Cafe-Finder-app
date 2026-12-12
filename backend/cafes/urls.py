@@ -44,4 +44,9 @@ urlpatterns = [
         moderate_review,
         name="review-moderate",
     ),
+        path(
+        "<int:cafe_id>/",
+        views.cafe_detail,
+        name="cafe-detail",
+    ),
 ]
