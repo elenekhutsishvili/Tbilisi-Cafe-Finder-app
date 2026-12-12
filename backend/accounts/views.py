@@ -154,6 +154,7 @@ class LoginView(APIView):
                 },
                 status=status.HTTP_401_UNAUTHORIZED,
             )
+        token, created = Token.objects.get_or_create(user=user)
 
         return Response(
             {
