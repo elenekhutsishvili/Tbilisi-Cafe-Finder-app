@@ -1,0 +1,209 @@
+
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from django.http import Http404
+from django.test import SimpleTestCase
+from rest_framework.test import APIClient
+
+
+class ReviewsAPITests(SimpleTestCase):
+    LIST_URL = "/api/cafes/1/reviews/"
+    DETAIL_URL = "/api/cafes/reviews/1/"
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def authenticate(self, user_id=1, active=True):
+        self.client.force_authenticate(
+            user=SimpleNamespace(
+                pk=user_id,
+                is_authenticated=True,
+                is_active=active,
+            )
+        )
+
+    @patch("cafes.reviews_views.User.objects.filter")
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_public_can_view_reviews(
+        self, mock_get, mock_filter, mock_users
+    ):
+        mock_filter.return_value.order_by.return_value = []
+        mock_users.return_value.values_list.return_value = []
+
+        response = self.client.get(self.LIST_URL)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 0)
+        mock_filter.assert_called_once_with(
+            cafe_id=1,
+            is_active=True,
+        )
+
+    def test_unauthenticated_user_cannot_post(self):
+        response = self.client.post(
+            self.LIST_URL,
+            {"rating": 5, "review_text": "Great cafe!"},
+            format="json",
+        )
+
+        self.assertIn(response.status_code, [401, 403])
+
+    def test_inactive_user_cannot_post(self):
+        self.authenticate(active=False)
+
+        response = self.client.post(
+            self.LIST_URL,
+            {"rating": 5, "review_text": "Great cafe!"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_invalid_rating_returns_400(self, mock_get):
+        self.authenticate()
+
+        for rating in [0, 6, "5", True]:
+            with self.subTest(rating=rating):
+                response = self.client.post(
+                    self.LIST_URL,
+                    {
+                        "rating": rating,
+                        "review_text": "Good coffee!",
+                    },
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_invalid_review_text_returns_400(self, mock_get):
+        self.authenticate()
+
+        for text in ["", " ", "x" * 501]:
+            with self.subTest(text_length=len(text)):
+                response = self.client.post(
+                    self.LIST_URL,
+                    {"rating": 5, "review_text": text},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_duplicate_review_returns_409(
+        self, mock_get, mock_filter
+    ):
+        self.authenticate()
+        mock_filter.return_value.exists.return_value = True
+
+        response = self.client.post(
+            self.LIST_URL,
+            {"rating": 5, "review_text": "Great cafe!"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 409)
+
+    @patch("cafes.reviews_views.transaction.atomic")
+    @patch("cafes.reviews_views.Review.objects.create")
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_create_review(
+        self, mock_get, mock_filter, mock_create, mock_atomic
+    ):
+        self.authenticate()
+        mock_atomic.return_value = nullcontext()
+        mock_filter.return_value.exists.return_value = False
+        mock_create.return_value = Mock(
+            review_id=1,
+            rating=5,
+            review_text="Great cafe!",
+        )
+
+        response = self.client.post(
+            self.LIST_URL,
+            {"rating": 5, "review_text": "Great cafe!"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["review_id"], 1)
+        mock_create.assert_called_once()
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_user_can_edit_own_review(self, mock_get):
+        self.authenticate()
+        review = Mock(
+            review_id=1,
+            rating=5,
+            review_text="Original review",
+        )
+        mock_get.return_value = review
+
+        response = self.client.patch(
+            self.DETAIL_URL,
+            {"rating": 4, "review_text": "Updated review"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(review.rating, 4)
+        self.assertEqual(review.review_text, "Updated review")
+        review.save.assert_called_once()
+        mock_get.assert_called_once_with(
+            review.__class__ if False else
+            __import__("cafes.models", fromlist=["Review"]).Review,
+            review_id=1,
+            user_id=1,
+        )
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_user_cannot_change_moderation_status(self, mock_get):
+        self.authenticate()
+        review = Mock(review_id=1)
+        mock_get.return_value = review
+
+        response = self.client.patch(
+            self.DETAIL_URL,
+            {"is_active": False},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        review.save.assert_not_called()
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_other_user_cannot_edit_review(self, mock_get):
+        self.authenticate(user_id=2)
+        mock_get.side_effect = Http404
+
+        response = self.client.patch(
+            self.DETAIL_URL,
+            {"rating": 1},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_user_can_delete_own_review(self, mock_get):
+        self.authenticate()
+        review = Mock()
+        mock_get.return_value = review
+
+        response = self.client.delete(self.DETAIL_URL)
+
+        self.assertEqual(response.status_code, 204)
+        review.delete.assert_called_once()
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_other_user_cannot_delete_review(self, mock_get):
+        self.authenticate(user_id=2)
+        mock_get.side_effect = Http404
+
+        response = self.client.delete(self.DETAIL_URL)
+
+        self.assertEqual(response.status_code, 404)
