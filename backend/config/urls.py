@@ -20,6 +20,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from cafes.recommendation_views import recommendation_list
+from cafes.preferences_views import PreferencesView
 
 def health_check(request):
     return JsonResponse({
@@ -34,7 +35,9 @@ urlpatterns = [
     path("api/cafes/", include("cafes.urls")),
     path("api/auth/", include("accounts.urls")),
     path("api/recommendations/", recommendation_list, name="recommendations"),
+    path("api/preferences/", PreferencesView.as_view(), name="preferences"),
 ]
+
 
 
 # Serve uploaded images during local development only.
