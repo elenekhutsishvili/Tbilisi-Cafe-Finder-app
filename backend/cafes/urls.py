@@ -54,5 +54,8 @@ urlpatterns = [
         "reviews/<int:review_id>/",
         ReviewDetailView.as_view(),
         name="review-detail",
+        "<int:cafe_id>/",
+        views.cafe_detail,
+        name="cafe-detail",
     ),
 ]

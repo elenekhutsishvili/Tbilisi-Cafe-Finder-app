@@ -1,5 +1,5 @@
 from math import isfinite
-
+from django.shortcuts import get_object_or_404
 from django.db.models import Avg, Count, Q
 
 from rest_framework import status
@@ -291,4 +291,42 @@ def cafe_create(request):
     return Response(
         response_serializer.data,
         status=status.HTTP_201_CREATED,
+    )
+
+@api_view(["GET"])
+def cafe_detail(request, cafe_id):
+    """Retrieve details for one active cafe."""
+
+    language = get_language(request)
+
+    if language is None:
+        return Response(
+            {"error": "lang must be 'en' or 'ka'."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    cafe = get_object_or_404(
+        Cafes.objects.annotate(
+            average_rating=Avg(
+                "reviews__rating",
+                filter=Q(reviews__is_active=True),
+            ),
+            review_count=Count(
+                "reviews",
+                filter=Q(reviews__is_active=True),
+                distinct=True,
+            ),
+        ),
+        cafe_id=cafe_id,
+        is_active=True,
+    )
+
+    serializer = CafeSerializer(
+        cafe,
+        context={"request": request},
+    )
+
+    return Response(
+        serializer.data,
+        status=status.HTTP_200_OK,
     )
