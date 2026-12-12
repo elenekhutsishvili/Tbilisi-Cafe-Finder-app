@@ -289,9 +289,13 @@ export default function CafeMap({
 
       </MapContainer>
 
-      {(searchQuery.trim() !== "" ||
-          maxDistanceKm !== null ||
-          distanceSortOrder !== "none") && (
+     {(searchQuery.trim() !== "" ||
+        selectedAmenities.length > 0 ||
+        selectedNeighborhood !== "" ||
+        selectedMaxPrice !== "" ||
+        minRating !== "" ||
+        maxDistanceKm !== null ||
+        distanceSortOrder !== "none") && (
           <section className="map-cafe-list">
           {loading ? (
             <p role="status">
