@@ -1966,7 +1966,34 @@ body {
   color: white;
 }
 
+.review-mode-actions {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0 25px;
+}
 
+.review-mode-button {
+  padding: 12px 25px;
+  border: 2px solid #075b3f;
+  border-radius: 28px;
+  background-color: #075b3f;
+  color: white;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.review-mode-button:hover {
+  background-color: #4dc17d;
+  border-color: #4dc17d;
+}
+
+.review-mode-button:disabled,
+.review-item button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 /* error message for login and registration */
 .auth-message-page {
   min-height: 70vh;

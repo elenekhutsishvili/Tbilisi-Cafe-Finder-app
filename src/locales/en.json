@@ -356,7 +356,19 @@
         "postedBy": "Posted by",
         "anonymous": "Anonymous user",
         "loginRequired": "You should be logged in to add a review.",
-        "commentRequired": "Please write a review."
+        "commentRequired": "Please write a review.",
+        "loading": "Loading...",
+        "backToPublic": "Back to public reviews",
+        "manageReviews": "Manage reviews",
+        "visible": "Visible",
+        "hidden": "Hidden",
+        "hide": "Hide review",
+        "restore": "Restore review",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "submitting": "Submitting..."
     },
 
     "forgotPassword": {

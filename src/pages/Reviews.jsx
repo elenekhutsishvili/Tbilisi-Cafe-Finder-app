@@ -397,8 +397,9 @@ function Reviews() {
         <h2>{t("reviews.title")}</h2>
 
         {canModerate && (
-          <div className="review-actions">
-            <button
+          <div className="review-mode-actions">
+  <button
+    className="review-mode-button"
               type="button"
               onClick={toggleModerationMode}
               disabled={moderationLoading || actionLoading || submitting}
