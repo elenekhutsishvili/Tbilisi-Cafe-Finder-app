@@ -68,3 +68,24 @@ export function deleteReview(token, reviewId) {
     token
   );
 }
+
+export function getModerationReviews(cafeId, token) {
+  return reviewsRequest(
+    `/${cafeId}/reviews/moderation/`,
+    { method: "GET" },
+    token
+  );
+}
+
+export function moderateReview(token, reviewId, isActive) {
+  return reviewsRequest(
+    `/reviews/${reviewId}/moderate/`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        is_active: isActive,
+      }),
+    },
+    token
+  );
+}

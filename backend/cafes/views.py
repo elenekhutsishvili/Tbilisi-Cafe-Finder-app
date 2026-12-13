@@ -1,4 +1,5 @@
 from math import isfinite
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.db.models import Avg, Count, Q
 
@@ -9,12 +10,16 @@ from rest_framework.decorators import (
 )
 from rest_framework.response import Response
 
-from accounts.permissions import IsModeratorOrAdministrator
+from accounts.permissions import (
+    IsModeratorOrAdministrator,
+    can_manage_cafe,
+)
 
 from .models import Cafes, CafeAmenities
 from .serializers import (
     CafeCreateSerializer,
     CafeSerializer,
+    CafeUpdateSerializer
 )
 
 
@@ -275,7 +280,8 @@ def neighborhood_list(request):
 @permission_classes([IsModeratorOrAdministrator])
 def cafe_create(request):
     serializer = CafeCreateSerializer(
-        data=request.data
+    data=request.data,
+    context={"request": request},
     )
 
     serializer.is_valid(raise_exception=True)
@@ -291,6 +297,90 @@ def cafe_create(request):
     return Response(
         response_serializer.data,
         status=status.HTTP_201_CREATED,
+    )
+
+@api_view(["PATCH"])
+@permission_classes([IsModeratorOrAdministrator])
+def cafe_update(request, cafe_id):
+    cafe = get_object_or_404(
+        Cafes,
+        cafe_id=cafe_id,
+    )
+
+    if not can_manage_cafe(request.user, cafe):
+        return Response(
+            {"detail": "You do not have permission to manage this café."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    serializer = CafeUpdateSerializer(
+        instance=cafe,
+        data=request.data,
+        partial=True,
+    )
+
+    serializer.is_valid(raise_exception=True)
+    cafe = serializer.save()
+
+    response_serializer = CafeSerializer(
+        cafe,
+        context={"request": request},
+    )
+
+    return Response(
+        response_serializer.data,
+        status=status.HTTP_200_OK,
+    )
+def set_cafe_active_status(request, cafe_id, is_active):
+    cafe = get_object_or_404(
+        Cafes,
+        cafe_id=cafe_id,
+    )
+
+    if not can_manage_cafe(request.user, cafe):
+        return Response(
+            {"detail": "You do not have permission to manage this café."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    cafe.is_active = is_active
+    cafe.updated_at = timezone.now()
+    cafe.save(
+        update_fields=[
+            "is_active",
+            "updated_at",
+        ]
+    )
+
+    action = "reactivated" if is_active else "deactivated"
+
+    return Response(
+        {
+            "message": f"Café {action} successfully.",
+            "cafe_id": cafe.cafe_id,
+            "is_active": cafe.is_active,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsModeratorOrAdministrator])
+def deactivate_cafe(request, cafe_id):
+    return set_cafe_active_status(
+        request,
+        cafe_id,
+        False,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsModeratorOrAdministrator])
+def reactivate_cafe(request, cafe_id):
+    return set_cafe_active_status(
+        request,
+        cafe_id,
+        True,
     )
 
 @api_view(["GET"])

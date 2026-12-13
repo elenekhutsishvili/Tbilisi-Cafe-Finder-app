@@ -287,3 +287,35 @@ export async function uploadCafeImages(cafeId, files) {
 
   return data;
 }
+
+export async function getCafeById(cafeId, language = "en") {
+  const params = new URLSearchParams({
+    lang: normalizeLanguage(language),
+  });
+
+  const response = await fetch(
+    `${API_BASE_URL}/cafes/${cafeId}/?${params.toString()}`
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      response.status === 404
+        ? "Cafe not found."
+        : "Could not load cafe details."
+    );
+  }
+
+  const cafe = await response.json();
+
+  return {
+    ...cafe,
+    id: cafe.cafe_id,
+    latitude: Number(cafe.latitude),
+    longitude: Number(cafe.longitude),
+    average_rating:
+      cafe.average_rating == null
+        ? null
+        : Number(cafe.average_rating),
+    review_count: Number(cafe.review_count ?? 0),
+  };
+}

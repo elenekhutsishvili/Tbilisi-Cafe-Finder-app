@@ -8,7 +8,11 @@ import {
   addReview,
   updateReview,
   deleteReview,
+  getModerationReviews,
+  moderateReview,
 } from "../services/reviewsService";
+
+import { getCurrentUser } from "../services/authService";
 
 function getLocalizedValue(cafe, field, language) {
   return (
@@ -45,6 +49,49 @@ function Reviews() {
   const [editRating, setEditRating] = useState("5");
   const [editComment, setEditComment] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  const [canModerate, setCanModerate] = useState(false);
+  const [moderationMode, setModerationMode] = useState(false);
+  const [moderationLoading, setModerationLoading] = useState(false);
+  useEffect(() => {
+    let active = true;
+
+    async function checkModeratorRole() {
+      const token = localStorage.getItem("authToken");
+
+      if (!token) {
+        setCanModerate(false);
+        return;
+      }
+
+      try {
+        const user = await getCurrentUser(token);
+
+        if (!active) {
+          return;
+        }
+
+        const roleName = String(user.role || "")
+          .trim()
+          .toLowerCase();
+
+        setCanModerate(
+          roleName === "moderator" ||
+          roleName === "administrator"
+        );
+      } catch {
+        if (active) {
+          setCanModerate(false);
+        }
+      }
+    }
+
+    checkModeratorRole();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
 
   useEffect(() => {
     if (!cafeId) {
@@ -99,16 +146,6 @@ function Reviews() {
 
     const reviewText = comment.trim();
 
-    if (!reviewText) {
-      setReviewError(
-        t(
-          "reviews.commentRequired",
-          "Please write a review."
-        )
-      );
-      return;
-    }
-
     if (reviewText.length > 500) {
       setReviewError(
         "Reviews cannot exceed 500 characters."
@@ -131,8 +168,9 @@ function Reviews() {
         reviewText
       );
 
-      const data = await getCafeReviews(cafeId, token);
-
+      const data = moderationMode
+        ? await getModerationReviews(cafeId, token)
+        : await getCafeReviews(cafeId, token);
       setReviews(data.results);
       setComment("");
       setRating("5");
@@ -172,9 +210,9 @@ function Reviews() {
       return;
     }
 
-    if (!reviewText || reviewText.length > 500) {
+    if (reviewText.length > 500) {
       setReviewError(
-        "Review must contain 1 to 500 characters."
+        "Review cannot exceed 500 characters."
       );
       return;
     }
@@ -196,10 +234,10 @@ function Reviews() {
         previous.map((review) =>
           review.review_id === reviewId
             ? {
-                ...review,
-                rating: updated.rating,
-                review_text: updated.review_text,
-              }
+              ...review,
+              rating: updated.rating,
+              review_text: updated.review_text,
+            }
             : review
         )
       );
@@ -256,6 +294,79 @@ function Reviews() {
     }
   }
 
+
+  async function toggleModerationMode() {
+    if (moderationLoading || actionLoading || submitting) {
+      return;
+    }
+
+    const token = localStorage.getItem("authToken");
+
+    if (!token || !canModerate) {
+      return;
+    }
+
+    setModerationLoading(true);
+    setReviewError("");
+
+    try {
+      const data = moderationMode
+        ? await getCafeReviews(cafeId, token)
+        : await getModerationReviews(cafeId, token);
+
+      setReviews(data.results);
+      setModerationMode(!moderationMode);
+    } catch (error) {
+      setReviewError(error.message);
+    } finally {
+      setModerationLoading(false);
+    }
+  }
+
+
+  async function handleModerateReview(reviewId, isActive) {
+    if (
+      moderationLoading ||
+      actionLoading ||
+      submitting ||
+      !canModerate ||
+      !moderationMode
+    ) {
+      return;
+    }
+    const token = localStorage.getItem("authToken");
+
+    if (!token) {
+      return;
+    }
+
+    setModerationLoading(true);
+    setReviewError("");
+
+    try {
+      const updated = await moderateReview(
+        token,
+        reviewId,
+        isActive
+      );
+
+      setReviews((previous) =>
+        previous.map((review) =>
+          review.review_id === reviewId
+            ? {
+              ...review,
+              is_active: updated.is_active,
+            }
+            : review
+        )
+      );
+    } catch (error) {
+      setReviewError(error.message);
+    } finally {
+      setModerationLoading(false);
+    }
+  }
+
   if (!cafe) {
     return (
       <main className="reviews-page">
@@ -274,6 +385,23 @@ function Reviews() {
         <h1>{cafeName}</h1>
 
         <h2>{t("reviews.title")}</h2>
+
+        {canModerate && (
+          <div className="review-actions">
+            <button
+              type="button"
+              onClick={toggleModerationMode}
+              disabled={moderationLoading || actionLoading || submitting}
+            >
+              {moderationLoading
+                ? t("reviews.loading", "Loading...")
+                : moderationMode
+                  ? t("reviews.backToPublic", "Back to Public Reviews")
+                  : t("reviews.manageReviews", "Manage Reviews")}
+            </button>
+          </div>
+        )}
+
 
         {loading && <p>Loading reviews...</p>}
 
@@ -389,6 +517,31 @@ function Reviews() {
                         </button>
                       </div>
                     )}
+                    {canModerate && moderationMode && (
+                      <div className="review-moderation-actions">
+                        <p className="review-status">
+                          {review.is_active
+                            ? t("reviews.visible", "Visible")
+                            : t("reviews.hidden", "Hidden")}
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleModerateReview(
+                              review.review_id,
+                              !review.is_active
+                            )
+                          }
+                          disabled={moderationLoading || actionLoading || submitting}
+                        >
+                          {review.is_active
+                            ? t("reviews.hide", "Hide Review")
+                            : t("reviews.restore", "Restore Review")}
+                        </button>
+                      </div>
+                    )}
+
                   </>
                 )}
               </article>
@@ -434,7 +587,6 @@ function Reviews() {
             placeholder={t("reviews.placeholder")}
             rows="5"
             maxLength={500}
-            required
             disabled={submitting}
           />
 

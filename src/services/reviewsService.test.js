@@ -13,6 +13,8 @@ import {
   addReview,
   updateReview,
   deleteReview,
+  getModerationReviews,
+  moderateReview,
 } from "./reviewsService";
 
 describe("Reviews API Service", () => {
@@ -149,6 +151,131 @@ describe("Reviews API Service", () => {
       addReview("test-token", 1, 5, "Another review")
     ).rejects.toThrow(
       "You have already reviewed this cafe."
+    );
+  });
+});
+
+describe("Review Moderation API Service", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("retrieves active and hidden reviews for moderators", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        count: 2,
+        results: [
+          {
+            review_id: 1,
+            review_text: "Great coffee!",
+            is_active: true,
+          },
+          {
+            review_id: 2,
+            review_text: "Hidden review",
+            is_active: false,
+          },
+        ],
+      }),
+    });
+
+    const data = await getModerationReviews(1, "test-token");
+
+    expect(data.count).toBe(2);
+    expect(data.results[0].is_active).toBe(true);
+    expect(data.results[1].is_active).toBe(false);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/1/reviews/moderation/",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({
+          Authorization: "Token test-token",
+        }),
+      })
+    );
+  });
+
+  it("hides a review", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        review_id: 2,
+        is_active: false,
+      }),
+    });
+
+    const result = await moderateReview(
+      "test-token",
+      2,
+      false
+    );
+
+    expect(result.is_active).toBe(false);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/reviews/2/moderate/",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          is_active: false,
+        }),
+        headers: expect.objectContaining({
+          Authorization: "Token test-token",
+        }),
+      })
+    );
+  });
+
+  it("restores a hidden review", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        review_id: 2,
+        is_active: true,
+      }),
+    });
+
+    const result = await moderateReview(
+      "test-token",
+      2,
+      true
+    );
+
+    expect(result.is_active).toBe(true);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/reviews/2/moderate/",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          is_active: true,
+        }),
+      })
+    );
+  });
+
+  it("handles moderation permission errors", async () => {
+    fetch.mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({
+        detail: "Moderator or Administrator permission is required.",
+      }),
+    });
+
+    await expect(
+      getModerationReviews(1, "regular-user-token")
+    ).rejects.toThrow(
+      "Moderator or Administrator permission is required."
     );
   });
 });

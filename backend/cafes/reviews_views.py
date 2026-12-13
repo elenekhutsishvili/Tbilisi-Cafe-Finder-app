@@ -83,7 +83,7 @@ class CafeReviewsView(APIView):
         )
 
         rating = request.data.get("rating")
-        review_text = request.data.get("review_text")
+        review_text = request.data.get("review_text", "")
 
         if type(rating) is not int or not 1 <= rating <= 5:
             return Response(
@@ -91,17 +91,21 @@ class CafeReviewsView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+
+        if review_text is None:
+            review_text = ""
+
         if not isinstance(review_text, str):
             return Response(
-                {"error": "Review text is required."},
+                {"error": "Review text must be a string."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         review_text = review_text.strip()
 
-        if not 1 <= len(review_text) <= 500:
+        if len(review_text) > 500:
             return Response(
-                {"error": "Review must contain 1 to 500 characters."},
+                {"error": "Review cannot exceed 500 characters."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -192,9 +196,9 @@ class ReviewDetailView(APIView):
 
             review_text = review_text.strip()
 
-            if not 1 <= len(review_text) <= 500:
+            if len(review_text) > 500:
                 return Response(
-                    {"error": "Review must contain 1 to 500 characters."},
+                    {"error": "Review cannot exceed 500 characters."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

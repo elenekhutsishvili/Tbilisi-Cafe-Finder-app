@@ -6,7 +6,10 @@ from .image_views import (
     delete_cafe_image,
     set_primary_cafe_image,
 )
-from .review_moderation_views import moderate_review
+from .review_moderation_views import (
+    moderate_review,
+    moderation_reviews_list,
+)
 from .reviews_views import CafeReviewsView, ReviewDetailView
 from .food_categories_views import food_categories_list
 from .amenities_views import amenities_list
@@ -48,6 +51,11 @@ urlpatterns = [
         name="review-moderate",
     ),
     path(
+        "<int:cafe_id>/reviews/moderation/",
+        moderation_reviews_list,
+        name="moderation-reviews-list",
+    ),
+    path(
         "<int:cafe_id>/reviews/",
         CafeReviewsView.as_view(),
         name="cafe-reviews",
@@ -71,5 +79,20 @@ urlpatterns = [
         "<int:cafe_id>/",
         views.cafe_detail,
         name="cafe-detail",
+    ),
+    path(
+    "<int:cafe_id>/update/",
+    views.cafe_update,
+    name="cafe-update",
+    ),
+    path(
+    "<int:cafe_id>/deactivate/",
+    views.deactivate_cafe,
+    name="cafe-deactivate",
+    ),
+    path(
+    "<int:cafe_id>/reactivate/",
+    views.reactivate_cafe,
+    name="cafe-reactivate",
     ),
 ]

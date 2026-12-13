@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { getFavorites,addFavorite,removeFavorite,} from "../services/favoritesService";
+import { getFavorites, addFavorite, removeFavorite, } from "../services/favoritesService";
+import { getCafeById } from "../services/cafeService";
 
 function DetailRow({ icon, label, children }) {
   return (
@@ -77,11 +78,17 @@ function getAmenityIcon(amenity) {
 }
 
 function CafeDetails() {
+
   const location = useLocation();
+  const { id } = useParams();
   const { t, i18n } = useTranslation();
 
-  const cafe = location.state?.cafe;
-  const cafeId = cafe?.id ?? cafe?.cafe_id;
+  const [cafe, setCafe] = useState(location.state?.cafe ?? null);
+  const [cafeLoading, setCafeLoading] = useState(true);
+  const [cafeError, setCafeError] = useState("");
+
+  const cafeId = id;
+
 
   const [favoriteError, setFavoriteError] = useState("");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -89,61 +96,99 @@ function CafeDetails() {
   const language =
     i18n.resolvedLanguage === "ka" ? "ka" : "en";
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadCafe() {
+      setCafeLoading(true);
+      setCafeError("");
+
+      try {
+        const cafeData = await getCafeById(id, language);
+
+        if (active) {
+          setCafe(cafeData);
+          setCurrentImageIndex(0);
+        }
+      } catch (error) {
+        if (active) {
+          setCafe(null);
+          setCafeError(error.message);
+        }
+      } finally {
+        if (active) {
+          setCafeLoading(false);
+        }
+      }
+    }
+
+    if (id) {
+      loadCafe();
+    } else {
+      setCafe(null);
+      setCafeLoading(false);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [id, language]);
+
   const cafeImages = getCafeImages(cafe);
 
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(true);
   const [favoriteSubmitting, setFavoriteSubmitting] = useState(false);
-useEffect(() => {
-  let active = true;
+  useEffect(() => {
+    let active = true;
 
-  async function checkFavorite() {
-    const token = localStorage.getItem("authToken");
+    async function checkFavorite() {
+      const token = localStorage.getItem("authToken");
 
-    if (!token || !cafeId) {
-      setIsFavorite(false);
-      setFavoriteLoading(false);
-      return;
-    }
-
-    setFavoriteLoading(true);
-
-    try {
-      const data = await getFavorites(token, language);
-
-      if (active) {
-        setIsFavorite(
-          data.results.some(
-            (favoriteCafe) =>
-              favoriteCafe.cafe_id === Number(cafeId)
-          )
-        );
-      }
-    } catch (error) {
-      if (active) {
+      if (!token || !cafeId) {
         setIsFavorite(false);
-        setFavoriteError(error.message);
-      }
-    } finally {
-      if (active) {
         setFavoriteLoading(false);
+        return;
+      }
+
+      setFavoriteLoading(true);
+
+      try {
+        const data = await getFavorites(token, language);
+
+        if (active) {
+          setIsFavorite(
+            data.results.some(
+              (favoriteCafe) =>
+                favoriteCafe.cafe_id === Number(cafeId)
+            )
+          );
+        }
+      } catch (error) {
+        if (active) {
+          setIsFavorite(false);
+          setFavoriteError(error.message);
+        }
+      } finally {
+        if (active) {
+          setFavoriteLoading(false);
+        }
       }
     }
+
+    checkFavorite();
+
+    return () => {
+      active = false;
+    };
+  }, [cafeId, language]);
+  function showPreviousImage() {
+    setCurrentImageIndex((currentIndex) =>
+      currentIndex === 0
+        ? cafeImages.length - 1
+        : currentIndex - 1
+    );
   }
-
-  checkFavorite();
-
-  return () => {
-    active = false;
-  };
-}, [cafeId, language]);
-function showPreviousImage() {
-  setCurrentImageIndex((currentIndex) =>
-    currentIndex === 0
-      ? cafeImages.length - 1
-      : currentIndex - 1
-  );
-}
   function showNextImage() {
     setCurrentImageIndex((currentIndex) =>
       currentIndex === cafeImages.length - 1
@@ -153,44 +198,56 @@ function showPreviousImage() {
   }
 
   async function toggleFavorite() {
-  const token = localStorage.getItem("authToken");
+    const token = localStorage.getItem("authToken");
 
-  if (!token) {
-    setFavoriteError(
-      t(
-        "favorites.loginRequired",
-        "You should be logged in to save favorites."
-      )
-    );
-    return;
-  }
-
-  if (!cafeId || favoriteLoading || favoriteSubmitting) {
-    return;
-  }
-
-  setFavoriteSubmitting(true);
-  setFavoriteError("");
-
-  try {
-    if (isFavorite) {
-      await removeFavorite(token, cafeId);
-      setIsFavorite(false);
-    } else {
-      await addFavorite(token, Number(cafeId));
-      setIsFavorite(true);
+    if (!token) {
+      setFavoriteError(
+        t(
+          "favorites.loginRequired",
+          "You should be logged in to save favorites."
+        )
+      );
+      return;
     }
-  } catch (error) {
-    setFavoriteError(error.message);
-  } finally {
-    setFavoriteSubmitting(false);
+
+    if (!cafeId || favoriteLoading || favoriteSubmitting) {
+      return;
+    }
+
+    setFavoriteSubmitting(true);
+    setFavoriteError("");
+
+    try {
+      if (isFavorite) {
+        await removeFavorite(token, cafeId);
+        setIsFavorite(false);
+      } else {
+        await addFavorite(token, Number(cafeId));
+        setIsFavorite(true);
+      }
+    } catch (error) {
+      setFavoriteError(error.message);
+    } finally {
+      setFavoriteSubmitting(false);
+    }
   }
-}
+
+  if (cafeLoading) {
+    return (
+      <main className="cafe-details-page">
+        <p role="status">
+          {t("cafeDetails.loading", "Loading café details...")}
+        </p>
+      </main>
+    );
+  }
 
   if (!cafe) {
     return (
       <main className="cafe-details-page">
-        <h1>{t("cafeDetails.notFound")}</h1>
+        <h1>
+          {cafeError || t("cafeDetails.notFound", "Café not found.")}
+        </h1>
 
         <Link to="/cafe" className="back-button">
           {t("cafeDetails.back")}
@@ -227,11 +284,11 @@ function showPreviousImage() {
     language === "ka"
       ? neighborhoodValue
       : t(
-          `neighborhoodNames.${neighborhoodValue}`,
-          {
-            defaultValue: neighborhoodValue,
-          }
-        );
+        `neighborhoodNames.${neighborhoodValue}`,
+        {
+          defaultValue: neighborhoodValue,
+        }
+      );
 
   return (
     <main className="cafe-details-page">
@@ -241,42 +298,42 @@ function showPreviousImage() {
 
       <section className="cafe-details-card">
         <div className="cafe-details-image-section">
-  <div className="cafe-image-carousel">
-    <img
-      src={
-        cafeImages[currentImageIndex] ||
-        "/cafe-image.jpg"
-      }
-      alt={cafeName}
-    />
+          <div className="cafe-image-carousel">
+            <img
+              src={
+                cafeImages[currentImageIndex] ||
+                "/cafe-image.jpg"
+              }
+              alt={cafeName}
+            />
 
-    {cafeImages.length > 1 && (
-      <>
-        <button
-          type="button"
-          className="image-arrow image-arrow-left"
-          onClick={showPreviousImage}
-          aria-label="Previous image"
-        >
-          ‹
-        </button>
+            {cafeImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="image-arrow image-arrow-left"
+                  onClick={showPreviousImage}
+                  aria-label="Previous image"
+                >
+                  ‹
+                </button>
 
-        <button
-          type="button"
-          className="image-arrow image-arrow-right"
-          onClick={showNextImage}
-          aria-label="Next image"
-        >
-          ›
-        </button>
+                <button
+                  type="button"
+                  className="image-arrow image-arrow-right"
+                  onClick={showNextImage}
+                  aria-label="Next image"
+                >
+                  ›
+                </button>
 
-        <span className="image-counter">
-          {currentImageIndex + 1} / {cafeImages.length}
-        </span>
-      </>
-    )}
-  </div>
-</div>
+                <span className="image-counter">
+                  {currentImageIndex + 1} / {cafeImages.length}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
         <div className="cafe-details-info">
           <h1>{cafeName}</h1>
@@ -375,6 +432,20 @@ function showPreviousImage() {
             </div>
           </section>
 
+          <section className="details-amenities">
+            <h3>
+              {t("cafeDetails.foodCategories", "Food Categories")}
+            </h3>
+
+            <div className="amenities-grid">
+              {(cafe.food_categories || []).map((category) => (
+                <div className="amenity-item" key={category}>
+                  <span>{category}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
           <Link
             to="/reviews"
             state={{ cafe }}
@@ -402,9 +473,8 @@ function showPreviousImage() {
           <div className="favorite-action">
             <button
               type="button"
-              className={`favorite-button ${
-                isFavorite ? "is-favorite" : ""
-              }`}
+              className={`favorite-button ${isFavorite ? "is-favorite" : ""
+                }`}
               onClick={toggleFavorite}
               disabled={favoriteLoading || favoriteSubmitting}
               aria-label={
