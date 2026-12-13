@@ -36,6 +36,15 @@ export function loginUser(credentials) {
   });
 }
 
+export function logoutUser(token) {
+  return sendRequest("/logout/", {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+  });
+}
+
 export function getCurrentUser(token) {
   return sendRequest("/me/", {
     method: "GET",
@@ -125,4 +134,38 @@ export function verifyEmail(uidb64, token) {
       method: "GET",
     }
   );
+}
+
+export function revokeModerator(token, userId) {
+  return sendRequest(
+    `/admin/users/${userId}/revoke-moderator/`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${token}`,
+      },
+    }
+  );
+}
+
+export async function deactivateAccount(token) {
+  return sendRequest("/deactivate/", {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+    body: JSON.stringify({
+      confirm: true,
+    }),
+  });
+}
+
+export async function reactivateAccount(email, password) {
+  return sendRequest("/reactivate/", {
+    method: "POST",
+    body: JSON.stringify({
+      email,
+      password,
+    }),
+  });
 }

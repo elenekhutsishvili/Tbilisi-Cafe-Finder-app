@@ -279,8 +279,19 @@ function Cafe() {
                       ) : (
                         <>
                           <span className="stars">
-                            ★★★★★
-                          </span>{" "}
+  {[1, 2, 3, 4, 5].map((star) => (
+    <span
+      key={star}
+      className={
+        star <= Math.round(Number(cafe.average_rating || 0))
+          ? "star-filled"
+          : "star-empty"
+      }
+    >
+      ★
+    </span>
+  ))}
+</span>
                           {cafe.average_rating}
                         </>
                       )}

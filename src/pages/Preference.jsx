@@ -144,11 +144,22 @@ async function loadNeighborhoods() {
         ...preferences,
       };
 
+      let locationUnavailable = false;
+      
       if (preferences.max_distance_km !== "") {
-        const position = await getLocation();
-
-        payload.user_latitude = position.latitude;
-        payload.user_longitude = position.longitude;
+        try {
+          const position = await getLocation();
+          payload.user_latitude = position.latitude;
+          payload.user_longitude = position.longitude;
+        
+        } catch (error) {
+          // Continue without distance scoring if location is unavailable.
+          if ([0, 1, 2, 3].includes(error.code)) {
+            locationUnavailable = true;
+          } else {
+            throw error;
+          }
+        }
       }
 
       const response = await fetch(
@@ -178,6 +189,7 @@ async function loadNeighborhoods() {
         state: {
           recommendations: data.results,
           requestPayload: payload,
+          locationUnavailable,
         },
       });
     } catch (error) {

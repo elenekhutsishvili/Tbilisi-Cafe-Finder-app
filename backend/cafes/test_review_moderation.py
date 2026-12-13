@@ -13,8 +13,10 @@ class ReviewModerationTests(SimpleTestCase):
     def setUp(self):
         self.client = APIClient()
 
-    def authenticate(self, role_id, active=True):
+    def authenticate(self, role_id, active=True, user_id=1):
         user = SimpleNamespace(
+            pk=user_id,
+            user_id=user_id,
             is_authenticated=True,
             is_active=active,
             role_id=role_id,
@@ -52,7 +54,12 @@ class ReviewModerationTests(SimpleTestCase):
     @patch("cafes.review_moderation_views.get_object_or_404")
     def test_moderator_can_hide_review(self, mock_get):
         self.authenticate(role_id=3)
+        mock_get.return_value = SimpleNamespace(
+            cafe_id=1,
+            created_by_id=1,
+    )
         review = Mock(review_id=123, is_active=True)
+        review.cafe.created_by_id = 1
         mock_get.return_value = review
 
         response = self.client.patch(
@@ -88,7 +95,10 @@ class ReviewModerationTests(SimpleTestCase):
     @patch("cafes.review_moderation_views.get_object_or_404")
     def test_invalid_input_is_rejected(self, mock_get):
         self.authenticate(role_id=3)
+
         review = Mock(review_id=123)
+        review.cafe.created_by_id = 1
+
         mock_get.return_value = review
 
         response = self.client.patch(
@@ -119,9 +129,10 @@ class ModerationReviewsListTests(SimpleTestCase):
     def setUp(self):
         self.client = APIClient()
 
-    def authenticate(self, role_id, active=True):
+    def authenticate(self, role_id, active=True, user_id=1):
         user = SimpleNamespace(
-            pk=1,
+            pk=user_id,
+            user_id=user_id,
             is_authenticated=True,
             is_active=active,
             role_id=role_id,
@@ -151,6 +162,10 @@ class ModerationReviewsListTests(SimpleTestCase):
         self, mock_get, mock_filter, mock_users
     ):
         self.authenticate(role_id=3)
+        mock_get.return_value = SimpleNamespace(
+            cafe_id=1,
+            created_by_id=1,
+       )
 
         active_review = SimpleNamespace(
             review_id=1,
@@ -159,6 +174,7 @@ class ModerationReviewsListTests(SimpleTestCase):
             rating=5,
             review_text="Great coffee!",
             is_active=True,
+            is_anonymous=False,
             created_at=None,
         )
 
@@ -169,6 +185,7 @@ class ModerationReviewsListTests(SimpleTestCase):
             rating=1,
             review_text="Hidden review",
             is_active=False,
+            is_anonymous=False,
             created_at=None,
         )
 
@@ -177,11 +194,18 @@ class ModerationReviewsListTests(SimpleTestCase):
             hidden_review,
         ]
 
-        mock_users.return_value.values_list.return_value = [
-            (10, "User One"),
-            (11, "User Two"),
-        ]
-
+        mock_users.return_value = [
+         SimpleNamespace(
+        user_id=10,
+        full_name="User One",
+        is_active=True,
+    ),
+    SimpleNamespace(
+        user_id=11,
+        full_name="User Two",
+        is_active=True,
+    ),
+]
         response = self.client.get(self.URL)
 
         self.assertEqual(response.status_code, 200)

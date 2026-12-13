@@ -215,6 +215,7 @@ def recommend_cafes(user_preferences, cafes, language="en"):
         recommendations.append({
             "cafe_id": cafe["cafe_id"],
             "name": cafe["name"],
+            "average_rating": cafe.get("average_rating"),
             "match_percentage": result["match_percentage"],
             "explanations": (
                 explain_recommendation(
@@ -230,14 +231,22 @@ def recommend_cafes(user_preferences, cafes, language="en"):
 
     # Highest scores first; unscored cafes last
     recommendations.sort(
-        key=lambda cafe: (
-            cafe["match_percentage"] is not None,
+    key=lambda cafe: (
+        cafe["match_percentage"] is None,
+        -(
             cafe["match_percentage"]
             if cafe["match_percentage"] is not None
-            else -1
+            else 0
         ),
-        reverse=True
-    )
+        cafe.get("average_rating") is None,
+        -(
+            cafe.get("average_rating")
+            if cafe.get("average_rating") is not None
+            else 0
+        ),
+        (cafe.get("name") or "").casefold(),
+    ),
+)
 
     return recommendations
 

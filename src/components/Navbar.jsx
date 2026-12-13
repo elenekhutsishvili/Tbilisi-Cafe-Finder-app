@@ -6,6 +6,7 @@ import {
 } from "react-router";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { logoutUser } from "../services/authService";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -23,12 +24,22 @@ function Navbar() {
     setIsMenuOpen(false);
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+  const token = localStorage.getItem("authToken");
+
+  try {
+    if (token) {
+      await logoutUser(token);
+    }
+  } catch (error) {
+    console.error("Backend logout failed:", error);
+  } finally {
     localStorage.removeItem("authToken");
     localStorage.removeItem("user");
     closeMenu();
     navigate("/login");
   }
+}
 
   return (
     <nav className="navbar">

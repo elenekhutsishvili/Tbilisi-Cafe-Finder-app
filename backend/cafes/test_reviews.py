@@ -124,6 +124,7 @@ class ReviewsAPITests(SimpleTestCase):
             review_id=1,
             rating=5,
             review_text="Great cafe!",
+            is_anonymous=False,
         )
 
         response = self.client.post(
@@ -150,6 +151,7 @@ class ReviewsAPITests(SimpleTestCase):
             review_id=2,
             rating=5,
             review_text="",
+            is_anonymous=False,
         )
 
         response = self.client.post(
@@ -179,6 +181,7 @@ class ReviewsAPITests(SimpleTestCase):
             review_id=3,
             rating=4,
             review_text="",
+            is_anonymous=False,
         )
 
         response = self.client.post(
@@ -200,6 +203,7 @@ class ReviewsAPITests(SimpleTestCase):
             review_id=1,
             rating=5,
             review_text="Original review",
+            is_anonymous=False,
         )
         mock_get.return_value = review
 
@@ -228,6 +232,7 @@ class ReviewsAPITests(SimpleTestCase):
             review_id=1,
             rating=5,
             review_text="Original review",
+            is_anonymous=False,
         )
         mock_get.return_value = review
 
@@ -311,6 +316,7 @@ class ReviewsAPITests(SimpleTestCase):
             user_id=1,
             rating=5,
             review_text="Great coffee!",
+            is_anonymous=False,
             created_at=None,
         )
 
@@ -318,10 +324,13 @@ class ReviewsAPITests(SimpleTestCase):
             review
         ]
 
-        mock_users.return_value.values_list.return_value = [
-            (1, "Test User")
-        ]
-
+        mock_users.return_value = [
+            SimpleNamespace(
+                  user_id=1,
+                  full_name="Test User",
+                  is_active=True,
+      )
+    ]
         # The review owner should see True.
         self.authenticate(user_id=1)
 
@@ -350,4 +359,84 @@ class ReviewsAPITests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(
             response.data["results"][0]["is_own_review"]
+        )
+
+    @patch("cafes.reviews_views.User.objects.filter")
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_anonymous_review_hides_username(
+        self, mock_get, mock_filter, mock_users
+    ):
+        review = SimpleNamespace(
+            review_id=1,
+            cafe_id=1,
+            user_id=1,
+            rating=5,
+            review_text="Great coffee!",
+            is_anonymous=True,
+            created_at=None,
+        )
+
+        mock_filter.return_value.order_by.return_value = [review]
+        mock_users.return_value = [
+            SimpleNamespace(
+                user_id=1,
+                full_name="Test User",
+                is_active=True,
+            )
+        ]
+
+        response = self.client.get(self.LIST_URL)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["results"][0]["reviewer"],
+            "Anonymous User",
+        )
+        self.assertTrue(
+            response.data["results"][0]["is_anonymous"]
+        )
+
+    @patch("cafes.reviews_views.User.objects.filter")
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_inactive_user_review_is_anonymous(
+        self, mock_get, mock_filter, mock_users
+    ):
+        review = SimpleNamespace(
+            review_id=1,
+            cafe_id=1,
+            user_id=1,
+            rating=4,
+            review_text="Nice cafe!",
+            is_anonymous=False,
+            created_at=None,
+        )
+
+        mock_filter.return_value.order_by.return_value = [review]
+
+        user = SimpleNamespace(
+            user_id=1,
+            full_name="Test User",
+            is_active=False,
+        )
+        mock_users.return_value = [user]
+
+        response = self.client.get(self.LIST_URL)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["results"][0]["reviewer"],
+            "Anonymous User",
+        )
+
+        # Reactivating the user restores their public name.
+        user.is_active = True
+
+        response = self.client.get(self.LIST_URL)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["results"][0]["reviewer"],
+            "Test User",
         )

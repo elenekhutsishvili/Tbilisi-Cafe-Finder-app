@@ -1541,18 +1541,7 @@ body {
   font-weight: bold;
 }
 
-.edit-profile-button {
-  margin-top: 35px;
-  padding: 14px 35px;
-  border: 3px solid #075b3f;
-  border-radius: 35px;
-  background-color: #c9d8c5;
-  color: #075b3f;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 19px;
-  font-weight: bold;
-  cursor: pointer;
-}
+
 
 .profile-actions {
   display: flex;
@@ -1820,6 +1809,75 @@ body {
   }
 }
 
+.profile-management-button {
+  display: block;
+  width: fit-content;
+  margin: 45px auto 0;
+}
+
+.profile-deactivate-button {
+  align-self: center;
+  margin-top: 28px;
+  padding: 10px 22px;
+  border: 2px solid #8a6a55;
+  border-radius: 25px;
+  background-color: transparent;
+  color: #8a6a55;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+
+
+.profile-deactivate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-layout {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(180px, 300px);
+}
+
+.profile-main,
+.profile-details {
+  min-width: 0;
+}
+
+.moderator-request-section,
+.admin-moderator-section {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.admin-moderator-section {
+  min-width: 0;
+}
+
+.moderator-request-card {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.profile-decoration {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-decoration {
+    display: none;
+  }
+}
+
 /* reviews page*/
 .reviews-link {
   display: block;
@@ -1909,7 +1967,31 @@ body {
   font-size: 19px;
   font-weight: bold;
 }
+/* Anonymous review checkbox */
+.review-form .review-anonymous-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: normal;
+  color: #075b3f;
+  cursor: pointer;
+}
 
+.review-anonymous-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #075b3f;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.review-anonymous-option input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
 .review-form select,
 .review-form textarea {
   padding: 10px;
@@ -1966,7 +2048,34 @@ body {
   color: white;
 }
 
+.review-mode-actions {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0 25px;
+}
 
+.review-mode-button {
+  padding: 12px 25px;
+  border: 2px solid #075b3f;
+  border-radius: 28px;
+  background-color: #075b3f;
+  color: white;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.review-mode-button:hover {
+  background-color: #4dc17d;
+  border-color: #4dc17d;
+}
+
+.review-mode-button:disabled,
+.review-item button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 /* error message for login and registration */
 .auth-message-page {
   min-height: 70vh;
@@ -3017,5 +3126,349 @@ body {
     white-space: normal;
     overflow-wrap: anywhere;
     line-height: 1.35;
+  }
+}
+
+.cafe-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.cafe-edit-button,
+.cafe-deactivate-button {
+  display: inline-block;
+  padding: 11px 22px;
+  border: 2px solid #075b3f;
+  border-radius: 25px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.cafe-edit-button {
+  background-color: #075b3f;
+  color: white;
+}
+
+.cafe-edit-button:hover {
+  background-color: #4dc17d;
+  border-color: #4dc17d;
+}
+
+.cafe-deactivate-button {
+  border-color: #8a5a44;
+  background-color: transparent;
+  color: #8a5a44;
+}
+
+.cafe-deactivate-button:hover {
+  background-color: #8a5a44;
+  color: white;
+}
+
+.cafe-edit-button:disabled,
+.cafe-deactivate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cafe-management-error {
+  margin: 10px 0 20px;
+  color: #8a5a44;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.revoke-moderator-button {
+  margin-top: 12px;
+  padding: 10px 18px;
+  border: 2px solid #8a4b3a;
+  border-radius: 22px;
+  background-color: #fff7f3;
+  color: #8a4b3a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.revoke-moderator-button:hover {
+  background-color: #8a4b3a;
+  color: white;
+}
+
+.revoke-moderator-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cafe-management-page {
+  min-height: 70vh;
+  padding: 45px 24px 70px;
+  background-color: #f8f4ef;
+  color: #075b3f;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.cafe-management-card {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 25px 35px 45px;
+  box-sizing: border-box;
+}
+
+.details-food-categories {
+  margin-top: 24px;
+}
+
+.food-categories-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.food-category-heading-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.food-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+.food-category-item {
+  color: #075b3f;
+  font-size: 18px;
+}
+
+@media (max-width: 650px) {
+  .food-categories-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cafe-details-card {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 45px;
+}
+
+.cafe-details-image-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 25px;
+}
+
+.cafe-image-carousel {
+  position: relative;
+  width: min(100%, 460px);
+  height: 480px;
+}
+
+.cafe-image-carousel > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 24px;
+}
+
+.cafe-details-description {
+  width: min(100%, 460px);
+  margin: 24px 0 0;
+  color: #075b3f;
+  font-size: 19px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (max-width: 850px) {
+  .cafe-details-card {
+    grid-template-columns: 1fr;
+  }
+
+  .cafe-image-carousel {
+    width: min(100%, 430px);
+    height: 430px;
+  }
+
+  .cafe-details-description {
+    width: min(100%, 430px);
+  }
+}
+
+@media (max-width: 500px) {
+  .cafe-image-carousel {
+    width: 100%;
+    height: 360px;
+  }
+}
+
+.stars {
+  white-space: nowrap;
+  margin-right: 8px;
+}
+
+.star-filled {
+  color: #f2b900;
+}
+
+.star-empty {
+  color: #b7b7b7;
+}
+
+.auth-account-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+  color: #654632;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  text-align: center;
+}
+
+.auth-account-links a {
+  color: #075b3f;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.auth-account-links a:hover {
+  text-decoration: underline;
+}
+
+.auth-account-links span {
+  color: #654632;
+}
+
+@media (max-width: 500px) {
+  .auth-account-links {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .auth-account-links span {
+    display: none;
+  }
+}
+
+/* reactivation page*/
+.reactivate-page {
+  min-height: 65vh;
+  padding: 70px 20px;
+  background-color: #f8f4ef;
+  color: #075b3f;
+  font-family: Georgia, "Times New Roman", serif;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.reactivate-card {
+  width: min(100%, 650px);
+  margin: 0 auto;
+}
+
+.reactivate-card h1 {
+  margin: 0 0 28px;
+  color: #075b3f;
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: normal;
+}
+
+.reactivate-description {
+  margin: 0 0 25px;
+  color: #654632;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.reactivate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 420px);
+  margin: 0 auto;
+}
+
+.reactivate-input {
+  width: 100%;
+  padding: 14px 18px;
+  border: 2px solid #8a6a55;
+  border-radius: 28px;
+  background-color: #fffdf9;
+  color: #075b3f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  box-sizing: border-box;
+}
+
+.reactivate-input:focus {
+  outline: 2px solid #075b3f;
+}
+
+.reactivate-submit-button {
+  align-self: center;
+  margin-top: 8px;
+  padding: 13px 28px;
+  border: 2px solid #075b3f;
+  border-radius: 28px;
+  background-color: #075b3f;
+  color: white;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.reactivate-submit-button:hover {
+  background-color: #064b35;
+}
+
+.reactivate-submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reactivate-error {
+  margin: 0;
+  color: #a33b32;
+  font-size: 17px;
+}
+
+.reactivate-back-link {
+  display: inline-block;
+  margin-top: 24px;
+  color: #075b3f;
+  font-size: 18px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.reactivate-back-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .reactivate-page {
+    padding: 45px 18px;
+  }
+
+  .reactivate-description {
+    font-size: 18px;
   }
 }

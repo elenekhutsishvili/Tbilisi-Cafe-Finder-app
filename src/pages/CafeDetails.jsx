@@ -1,8 +1,24 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
 import { useTranslation } from "react-i18next";
-import { getFavorites, addFavorite, removeFavorite, } from "../services/favoritesService";
-import { getCafeById } from "../services/cafeService";
+
+import {
+  getFavorites,
+  addFavorite,
+  removeFavorite,
+} from "../services/favoritesService";
+
+import {
+  getCafeById,
+  deactivateCafe,
+} from "../services/cafeService";
+
+import { getCurrentUser } from "../services/authService";
 
 function DetailRow({ icon, label, children }) {
   return (
@@ -50,51 +66,131 @@ function getCafeImages(cafe) {
 }
 
 function getAmenityKey(amenity) {
-  const value = amenity.toLowerCase();
+  const value = String(amenity).toLowerCase().trim();
 
-  if (value.includes("wifi")) return "wifi";
-  if (value.includes("quiet") || value.includes("noise")) {
+  if (
+    value.includes("wifi") ||
+    value.includes("wi-fi")
+  ) {
+    return "wifi";
+  }
+
+  if (
+    value.includes("quiet") ||
+    value.includes("noise") ||
+    value.includes("მშვიდი") ||
+    value.includes("გარემო")
+  ) {
     return "quiet";
   }
-  if (value.includes("laptop")) return "laptop_friendly";
-  if (value.includes("outdoor")) return "outdoor_seating";
-  if (value.includes("pet")) return "pet_friendly";
+
+  if (
+    value.includes("laptop") ||
+    value.includes("ლეპტოპ")
+  ) {
+    return "laptop_friendly";
+  }
+
+  if (
+    value.includes("outdoor") ||
+    value.includes("გარე")
+  ) {
+    return "outdoor_seating";
+  }
+
+  if (
+    value.includes("pet") ||
+    value.includes("შინაური") ||
+    value.includes("ცხოველ")
+  ) {
+    return "pet_friendly";
+  }
 
   return amenity;
 }
 
 function getAmenityIcon(amenity) {
-  const value = amenity.toLowerCase();
+  const icons = {
+    wifi: "wifi-icon.png",
+    quiet: "noise-icon.png",
+    laptop_friendly: "laptop-icon.png",
+    outdoor_seating: "food-icon.png",
+    pet_friendly: "pet-icon.png",
+  };
 
-  if (value.includes("wifi")) return "wifi-icon.png";
-  if (value.includes("quiet") || value.includes("noise")) {
-    return "noise-icon.png";
+  return icons[getAmenityKey(amenity)] || "wifi-icon.png";
+}
+
+function getFoodCategoryKey(category) {
+  const value = String(category).toLowerCase().trim();
+
+  if (
+    value.includes("georgian") ||
+    value.includes("ქართული")
+  ) {
+    return "georgian";
   }
-  if (value.includes("laptop")) return "laptop-icon.png";
-  if (value.includes("outdoor")) return "food-icon.png";
-  if (value.includes("pet")) return "pet-icon.png";
 
-  return "wifi-icon.png";
+  if (
+    value.includes("asian") ||
+    value.includes("აზიური")
+  ) {
+    return "asian";
+  }
+
+  if (
+    value.includes("mexican") ||
+    value.includes("მექსიკური")
+  ) {
+    return "mexican";
+  }
+
+  if (
+    value.includes("italian") ||
+    value.includes("იტალიური")
+  ) {
+    return "italian";
+  }
+
+  return null;
 }
 
 function CafeDetails() {
-
   const location = useLocation();
+  const navigate = useNavigate();
   const { id } = useParams();
   const { t, i18n } = useTranslation();
 
-  const [cafe, setCafe] = useState(location.state?.cafe ?? null);
-  const [cafeLoading, setCafeLoading] = useState(true);
-  const [cafeError, setCafeError] = useState("");
+  const language =
+    i18n.resolvedLanguage === "ka"
+      ? "ka"
+      : "en";
 
   const cafeId = id;
 
+  const [cafe, setCafe] = useState(
+    location.state?.cafe ?? null
+  );
 
-  const [favoriteError, setFavoriteError] = useState("");
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  const language =
-    i18n.resolvedLanguage === "ka" ? "ka" : "en";
+  const [cafeLoading, setCafeLoading] =
+    useState(true);
+  const [cafeError, setCafeError] = useState("");
+  const [favoriteError, setFavoriteError] =
+    useState("");
+  const [currentImageIndex, setCurrentImageIndex] =
+    useState(0);
+  const [isFavorite, setIsFavorite] =
+    useState(false);
+  const [favoriteLoading, setFavoriteLoading] =
+    useState(true);
+  const [favoriteSubmitting, setFavoriteSubmitting] =
+    useState(false);
+  const [canManageCafe, setCanManageCafe] =
+    useState(false);
+  const [managementLoading, setManagementLoading] =
+    useState(false);
+  const [managementError, setManagementError] =
+    useState("");
 
   useEffect(() => {
     let active = true;
@@ -104,7 +200,10 @@ function CafeDetails() {
       setCafeError("");
 
       try {
-        const cafeData = await getCafeById(id, language);
+        const cafeData = await getCafeById(
+          id,
+          language
+        );
 
         if (active) {
           setCafe(cafeData);
@@ -124,9 +223,6 @@ function CafeDetails() {
 
     if (id) {
       loadCafe();
-    } else {
-      setCafe(null);
-      setCafeLoading(false);
     }
 
     return () => {
@@ -134,11 +230,6 @@ function CafeDetails() {
     };
   }, [id, language]);
 
-  const cafeImages = getCafeImages(cafe);
-
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [favoriteLoading, setFavoriteLoading] = useState(true);
-  const [favoriteSubmitting, setFavoriteSubmitting] = useState(false);
   useEffect(() => {
     let active = true;
 
@@ -154,13 +245,17 @@ function CafeDetails() {
       setFavoriteLoading(true);
 
       try {
-        const data = await getFavorites(token, language);
+        const data = await getFavorites(
+          token,
+          language
+        );
 
         if (active) {
           setIsFavorite(
             data.results.some(
               (favoriteCafe) =>
-                favoriteCafe.cafe_id === Number(cafeId)
+                favoriteCafe.cafe_id ===
+                Number(cafeId)
             )
           );
         }
@@ -182,6 +277,51 @@ function CafeDetails() {
       active = false;
     };
   }, [cafeId, language]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkManagementAccess() {
+      const token = localStorage.getItem("authToken");
+
+      if (!token) {
+        setCanManageCafe(false);
+        return;
+      }
+
+      try {
+        const user = await getCurrentUser(token);
+
+        if (!active) {
+          return;
+        }
+
+        const roleName = String(user.role || "")
+          .trim()
+          .toLowerCase();
+
+        setCanManageCafe(
+          user.role_id === 2 ||
+          user.role_id === 3 ||
+          roleName.includes("administrator") ||
+          roleName.includes("moderator")
+        );
+      } catch {
+        if (active) {
+          setCanManageCafe(false);
+        }
+      }
+    }
+
+    checkManagementAccess();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const cafeImages = getCafeImages(cafe);
+
   function showPreviousImage() {
     setCurrentImageIndex((currentIndex) =>
       currentIndex === 0
@@ -189,6 +329,7 @@ function CafeDetails() {
         : currentIndex - 1
     );
   }
+
   function showNextImage() {
     setCurrentImageIndex((currentIndex) =>
       currentIndex === cafeImages.length - 1
@@ -210,7 +351,11 @@ function CafeDetails() {
       return;
     }
 
-    if (!cafeId || favoriteLoading || favoriteSubmitting) {
+    if (
+      !cafeId ||
+      favoriteLoading ||
+      favoriteSubmitting
+    ) {
       return;
     }
 
@@ -232,11 +377,49 @@ function CafeDetails() {
     }
   }
 
+  async function handleDeactivateCafe() {
+    if (managementLoading) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      t(
+        "cafeDetails.deactivateConfirm",
+        "Are you sure you want to deactivate this café?"
+      )
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setManagementLoading(true);
+    setManagementError("");
+
+    try {
+      await deactivateCafe(cafeId);
+      navigate("/cafe");
+    } catch (error) {
+      setManagementError(
+        error.message ||
+          t(
+            "cafeDetails.managementError",
+            "Could not update this café."
+          )
+      );
+    } finally {
+      setManagementLoading(false);
+    }
+  }
+
   if (cafeLoading) {
     return (
       <main className="cafe-details-page">
         <p role="status">
-          {t("cafeDetails.loading", "Loading café details...")}
+          {t(
+            "cafeDetails.loading",
+            "Loading café details..."
+          )}
         </p>
       </main>
     );
@@ -246,7 +429,11 @@ function CafeDetails() {
     return (
       <main className="cafe-details-page">
         <h1>
-          {cafeError || t("cafeDetails.notFound", "Café not found.")}
+          {cafeError ||
+            t(
+              "cafeDetails.notFound",
+              "Café not found."
+            )}
         </h1>
 
         <Link to="/cafe" className="back-button">
@@ -284,11 +471,22 @@ function CafeDetails() {
     language === "ka"
       ? neighborhoodValue
       : t(
-        `neighborhoodNames.${neighborhoodValue}`,
-        {
-          defaultValue: neighborhoodValue,
-        }
-      );
+          `neighborhoodNames.${neighborhoodValue}`,
+          {
+            defaultValue: neighborhoodValue,
+          }
+        );
+
+  const rating =
+    cafe.average_rating == null
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            5,
+            Math.round(Number(cafe.average_rating))
+          )
+        );
 
   return (
     <main className="cafe-details-page">
@@ -313,7 +511,10 @@ function CafeDetails() {
                   type="button"
                   className="image-arrow image-arrow-left"
                   onClick={showPreviousImage}
-                  aria-label="Previous image"
+                  aria-label={t(
+                    "cafeDetails.previousImage",
+                    "Previous image"
+                  )}
                 >
                   ‹
                 </button>
@@ -322,25 +523,79 @@ function CafeDetails() {
                   type="button"
                   className="image-arrow image-arrow-right"
                   onClick={showNextImage}
-                  aria-label="Next image"
+                  aria-label={t(
+                    "cafeDetails.nextImage",
+                    "Next image"
+                  )}
                 >
                   ›
                 </button>
 
                 <span className="image-counter">
-                  {currentImageIndex + 1} / {cafeImages.length}
+                  {currentImageIndex + 1} /{" "}
+                  {cafeImages.length}
                 </span>
               </>
             )}
           </div>
+
+          {cafeDescription && (
+            <p className="cafe-details-description">
+              {cafeDescription}
+            </p>
+          )}
         </div>
 
         <div className="cafe-details-info">
           <h1>{cafeName}</h1>
 
-          {cafeDescription && (
-            <p className="cafe-details-description">
-              {cafeDescription}
+          {cafe.created_by_name && (
+            <DetailRow
+              icon="reviews-icon.png"
+              label={`${t(
+                "cafeDetails.createdBy",
+                "Created by"
+              )}: `}
+            >
+              {cafe.created_by_name}
+            </DetailRow>
+          )}
+
+          {canManageCafe && (
+            <div className="cafe-management-actions">
+              <Link
+                to={`/edit-cafe/${cafeId}`}
+                state={{ cafe }}
+                className="cafe-edit-button"
+              >
+                {t("cafeDetails.edit", "Edit café")}
+              </Link>
+
+              <button
+                type="button"
+                className="cafe-deactivate-button"
+                onClick={handleDeactivateCafe}
+                disabled={managementLoading}
+              >
+                {managementLoading
+                  ? t(
+                      "cafeDetails.updating",
+                      "Updating..."
+                    )
+                  : t(
+                      "cafeDetails.deactivate",
+                      "Deactivate café"
+                    )}
+              </button>
+            </div>
+          )}
+
+          {managementError && (
+            <p
+              role="alert"
+              className="cafe-management-error"
+            >
+              {managementError}
             </p>
           )}
 
@@ -382,8 +637,6 @@ function CafeDetails() {
           </DetailRow>
 
           <div className="detail-row">
-            <span className="star-icon">★</span>
-
             <p>
               <strong>
                 {t("cafeDetails.rating")}:{" "}
@@ -393,7 +646,23 @@ function CafeDetails() {
                 t("cafeDetails.noRating")
               ) : (
                 <>
-                  <span className="stars">★★★★★</span>{" "}
+                  <span
+                    className="stars"
+                    aria-label={`${rating} out of 5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span
+                        key={star}
+                        className={
+                          star <= rating
+                            ? "star-filled"
+                            : "star-empty"
+                        }
+                      >
+                        ★
+                      </span>
+                    ))}
+                  </span>{" "}
                   {cafe.average_rating}
                 </>
               )}
@@ -401,48 +670,76 @@ function CafeDetails() {
           </div>
 
           <section className="details-amenities">
-            <h3>{t("cafeDetails.amenities")}</h3>
-
-            <div className="amenities-grid">
-              {(cafe.amenities || []).map((amenity) => (
-                <div
-                  className="amenity-item"
-                  key={amenity}
-                >
-                  <img
-                    src={`/icons/${getAmenityIcon(
-                      amenity
-                    )}`}
-                    alt=""
-                    className="amenity-icon"
-                  />
-
-                  <span>
-                    {t(
-                      `amenityFilter.options.${getAmenityKey(
-                        amenity
-                      )}`,
-                      {
-                        defaultValue: amenity,
-                      }
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="details-amenities">
             <h3>
-              {t("cafeDetails.foodCategories", "Food Categories")}
+              {t("cafeDetails.amenities")}
             </h3>
 
             <div className="amenities-grid">
-              {(cafe.food_categories || []).map((category) => (
-                <div className="amenity-item" key={category}>
-                  <span>{category}</span>
-                </div>
-              ))}
+              {(cafe.amenities || []).map(
+                (amenity) => (
+                  <div
+                    className="amenity-item"
+                    key={amenity}
+                  >
+                    <img
+                      src={`/icons/${getAmenityIcon(
+                        amenity
+                      )}`}
+                      alt=""
+                      className="amenity-icon"
+                    />
+
+                    <span>
+                      {t(
+                        `amenityFilter.options.${getAmenityKey(
+                          amenity
+                        )}`,
+                        {
+                          defaultValue: amenity,
+                        }
+                      )}
+                    </span>
+                  </div>
+                )
+              )}
+            </div>
+          </section>
+
+          <section className="details-food-categories">
+            <h3 className="food-categories-title">
+              <img
+                src="/icons/food-icon.png"
+                alt=""
+                className="food-category-heading-icon"
+              />
+
+              {t(
+                "cafeDetails.foodCategories",
+                "Food Categories"
+              )}
+            </h3>
+
+            <div className="food-categories-grid">
+              {(cafe.food_categories || []).map(
+                (category) => {
+                  const categoryKey =
+                    getFoodCategoryKey(category);
+
+                  return (
+                    <span
+                      className="food-category-item"
+                      key={category}
+                    >
+                      {categoryKey
+                        ? t(
+                            `preferences.foodCategories.${categoryKey}`,
+                            category
+                          )
+                        : category}
+                    </span>
+                  );
+                }
+              )}
             </div>
           </section>
 
@@ -473,14 +770,22 @@ function CafeDetails() {
           <div className="favorite-action">
             <button
               type="button"
-              className={`favorite-button ${isFavorite ? "is-favorite" : ""
-                }`}
+              className={`favorite-button ${
+                isFavorite ? "is-favorite" : ""
+              }`}
               onClick={toggleFavorite}
-              disabled={favoriteLoading || favoriteSubmitting}
+              disabled={
+                favoriteLoading ||
+                favoriteSubmitting
+              }
               aria-label={
                 isFavorite
-                  ? t("cafeDetails.removeFavorite")
-                  : t("cafeDetails.addFavorite")
+                  ? t(
+                      "cafeDetails.removeFavorite"
+                    )
+                  : t(
+                      "cafeDetails.addFavorite"
+                    )
               }
             >
               {isFavorite ? "♥" : "♡"}
