@@ -76,23 +76,28 @@ urlpatterns = [
         name="amenities-list",
     ),
     path(
+        "management/",
+        views.cafe_management_list,
+        name="cafe-management-list",
+    ),
+    path(
         "<int:cafe_id>/",
         views.cafe_detail,
         name="cafe-detail",
     ),
     path(
-    "<int:cafe_id>/update/",
-    views.cafe_update,
-    name="cafe-update",
+        "<int:cafe_id>/update/",
+        views.cafe_update,
+        name="cafe-update",
     ),
     path(
-    "<int:cafe_id>/deactivate/",
-    views.deactivate_cafe,
-    name="cafe-deactivate",
+        "<int:cafe_id>/deactivate/",
+        views.deactivate_cafe,
+        name="cafe-deactivate",
     ),
     path(
-    "<int:cafe_id>/reactivate/",
-    views.reactivate_cafe,
-    name="cafe-reactivate",
+        "<int:cafe_id>/reactivate/",
+        views.reactivate_cafe,
+        name="cafe-reactivate",
     ),
 ]

@@ -139,36 +139,52 @@ def recommendation_list(request):
                 )
 
         # 5. USER LOCATION
-        # Coordinates are required only for distance filtering.
+        # Location is optional. If unavailable, distance scoring is skipped.
         if max_distance is not None:
             raw_lat = data.get("user_latitude")
             raw_lon = data.get("user_longitude")
 
-            if raw_lat in (None, "") or raw_lon in (None, ""):
+            # If no coordinates are provided, continue without distance scoring.
+            if raw_lat in (None, "") and raw_lon in (None, ""):
+                pass
+
+            # If only one coordinate is provided, reject the request.
+            elif raw_lat in (None, "") or raw_lon in (None, ""):
                 return Response(
-                    {"error": "Location is required for distance filtering."},
+                    {
+                        "error": (
+                            "Both location coordinates "
+                            "must be provided together."
+                        )
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            try:
-                user_lat = float(raw_lat)
-                user_lon = float(raw_lon)
-            except (ValueError, TypeError):
-                return Response(
-                    {"error": "Invalid location coordinates."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+            else:
+                try:
+                    user_lat = float(raw_lat)
+                    user_lon = float(raw_lon)
+                except (ValueError, TypeError):
+                    return Response(
+                        {"error": "Invalid location coordinates."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
-            if (
-                not isfinite(user_lat)
-                or not isfinite(user_lon)
-                or not (-90 <= user_lat <= 90)
-                or not (-180 <= user_lon <= 180)
-            ):
-                return Response(
-                    {"error": "Location coordinates are out of range."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+                if (
+                    not isfinite(user_lat)
+                    or not isfinite(user_lon)
+                    or not (-90 <= user_lat <= 90)
+                    or not (-180 <= user_lon <= 180)
+                ):
+                    return Response(
+                        {
+                            "error": (
+                                "Location coordinates "
+                                "are out of range."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
         # 6. NEIGHBORHOOD FILTER
         neighborhood = data.get("neighborhood", "")

@@ -19,7 +19,8 @@ from .models import Cafes, CafeAmenities
 from .serializers import (
     CafeCreateSerializer,
     CafeSerializer,
-    CafeUpdateSerializer
+    CafeManagementSerializer,
+    CafeUpdateSerializer,
 )
 
 
@@ -275,6 +276,32 @@ def neighborhood_list(request):
         }
     )
 
+@api_view(["GET"])
+@permission_classes([IsModeratorOrAdministrator])
+def cafe_management_list(request):
+    cafes = Cafes.objects.all()
+
+    # Moderators can see only their own cafés.
+    if request.user.role_id == 3:
+        cafes = cafes.filter(
+            created_by_id=request.user.user_id
+        )
+
+    cafes = cafes.order_by("cafe_id")
+
+    serializer = CafeManagementSerializer(
+        cafes,
+        many=True,
+        context={"request": request},
+    )
+
+    return Response(
+        {
+            "count": cafes.count(),
+            "results": serializer.data,
+        },
+        status=status.HTTP_200_OK,
+    )
 
 @api_view(["POST"])
 @permission_classes([IsModeratorOrAdministrator])
