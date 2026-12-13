@@ -35,7 +35,7 @@
         "location": "Location",
         "noRating": "No rating yet",
         "details": "See details",
-        "searchPlaceholder": "Search by name or location",
+        "searchPlaceholder": "Search by name",
         "searchAriaLabel": "Search cafés",
         "preferencesButton": "Filter by preferences"
     },
@@ -72,7 +72,7 @@
         "title": "Explore Cafés in Tbilisi",
         "description": "Discover cafés around Tbilisi using our interactive map.",
         "neighborhoodError": "Could not load neighborhoods.",
-        "searchPlaceholder": "Search by café or location",
+        "searchPlaceholder": "Search by café name",
         "searchAriaLabel": "Search cafés",
         "showMyLocation": "Show My Location",
         "hideMyLocation": "Hide My Location",
@@ -248,7 +248,8 @@
         "deactivate": "Deactivate café",
         "updating": "Updating...",
         "deactivateConfirm": "Are you sure you want to deactivate this café?",
-        "managementError": "Could not update this café."
+        "managementError": "Could not update this café.",
+        "foodCategories": "Food Categories"
     },
 
     "preferences": {
