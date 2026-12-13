@@ -12,6 +12,7 @@ from .views import (
     PasswordResetRequestView,
     RegisterView,
     VerifyEmailView,
+    AdminRevokeModeratorView,
 )
 
 from .views import (
@@ -68,5 +69,10 @@ urlpatterns = [
           "verify-email/<uidb64>/<token>/",
           VerifyEmailView.as_view(),
           name="verify-email",
-),
+          ),
+     path(
+          "admin/users/<int:user_id>/revoke-moderator/",
+           AdminRevokeModeratorView.as_view(),
+           name="admin-revoke-moderator",
+           ),
 ]

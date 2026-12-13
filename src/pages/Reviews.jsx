@@ -146,16 +146,6 @@ function Reviews() {
 
     const reviewText = comment.trim();
 
-    if (!reviewText) {
-      setReviewError(
-        t(
-          "reviews.commentRequired",
-          "Please write a review."
-        )
-      );
-      return;
-    }
-
     if (reviewText.length > 500) {
       setReviewError(
         "Reviews cannot exceed 500 characters."
@@ -220,9 +210,9 @@ function Reviews() {
       return;
     }
 
-    if (!reviewText || reviewText.length > 500) {
+    if (reviewText.length > 500) {
       setReviewError(
-        "Review must contain 1 to 500 characters."
+        "Review cannot exceed 500 characters."
       );
       return;
     }
@@ -598,7 +588,6 @@ function Reviews() {
             placeholder={t("reviews.placeholder")}
             rows="5"
             maxLength={500}
-            required
             disabled={submitting}
           />
 

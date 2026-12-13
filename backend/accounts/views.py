@@ -534,6 +534,34 @@ class AdminReviewModeratorRequestView(APIView):
             status=status.HTTP_200_OK,
         )
 
+class AdminRevokeModeratorView(APIView):
+    permission_classes = [IsAdministrator]
+
+    def post(self, request, user_id):
+        try:
+            user = User.objects.get(user_id=user_id)
+        except User.DoesNotExist:
+            return Response(
+                {"detail": "User not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if user.role_id != 3:
+            return Response(
+                {"detail": "User is not a Moderator."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.role_id = 1
+        user.save(update_fields=["role_id"])
+
+        return Response(
+            {
+                "message": "Moderator access revoked successfully.",
+                "user": UserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]

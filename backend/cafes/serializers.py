@@ -1,3 +1,5 @@
+from urllib import request
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -22,6 +24,7 @@ class CafeSerializer(serializers.ModelSerializer):
     neighborhood = serializers.SerializerMethodField()
     address = serializers.SerializerMethodField()
     amenities = serializers.SerializerMethodField()
+    food_categories = serializers.SerializerMethodField()
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
 
@@ -41,6 +44,7 @@ class CafeSerializer(serializers.ModelSerializer):
             "image_url",
             "image_urls",
             "amenities",
+            "food_categories",
             "average_rating",
             "review_count",
         ]
@@ -79,6 +83,21 @@ class CafeSerializer(serializers.ModelSerializer):
         return [
             getattr(
                 relationship.amenity,
+                f"name_{language}"
+            )
+            for relationship in relationships
+        ]
+
+    def get_food_categories(self, cafe):
+        language = self.get_language()
+
+        relationships = CafeFoodCategories.objects.filter(
+            cafe=cafe
+        ).select_related("category")
+
+        return [
+            getattr(
+                relationship.category,
                 f"name_{language}"
             )
             for relationship in relationships
@@ -230,11 +249,18 @@ class CafeCreateSerializer(serializers.ModelSerializer):
 
         current_time = timezone.now()
 
+        request = self.context.get("request")
+        created_by = None
+        
+        if request and request.user.is_authenticated:
+            created_by = request.user
+
         cafe = Cafes.objects.create(
             **validated_data,
             is_active=True,
             created_at=current_time,
             updated_at=current_time,
+            created_by=created_by,
         )
 
         for amenity_id in amenity_ids:
@@ -250,3 +276,70 @@ class CafeCreateSerializer(serializers.ModelSerializer):
             )
 
         return cafe
+
+class CafeUpdateSerializer(CafeCreateSerializer):
+    amenity_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        write_only=True,
+    )
+
+    category_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        write_only=True,
+    )
+
+    class Meta:
+        model = Cafes
+        fields = [
+            "name_en",
+            "name_ka",
+            "description_en",
+            "description_ka",
+            "neighborhood_en",
+            "neighborhood_ka",
+            "address_en",
+            "address_ka",
+            "latitude",
+            "longitude",
+            "price_level",
+            "opening_hours",
+            "amenity_ids",
+            "category_ids",
+        ]
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        amenity_ids = validated_data.pop("amenity_ids", None)
+        category_ids = validated_data.pop("category_ids", None)
+
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+
+        instance.updated_at = timezone.now()
+        instance.save()
+
+        if amenity_ids is not None:
+            CafeAmenities.objects.filter(
+                cafe_id=instance.cafe_id
+            ).delete()
+
+            for amenity_id in amenity_ids:
+                CafeAmenities.objects.create(
+                    cafe_id=instance.cafe_id,
+                    amenity_id=amenity_id,
+                )
+
+        if category_ids is not None:
+            CafeFoodCategories.objects.filter(
+                cafe_id=instance.cafe_id
+            ).delete()
+
+            for category_id in category_ids:
+                CafeFoodCategories.objects.create(
+                    cafe_id=instance.cafe_id,
+                    category_id=category_id,
+                )
+
+        return instance

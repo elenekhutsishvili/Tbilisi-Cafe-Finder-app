@@ -80,4 +80,19 @@ urlpatterns = [
         views.cafe_detail,
         name="cafe-detail",
     ),
+    path(
+    "<int:cafe_id>/update/",
+    views.cafe_update,
+    name="cafe-update",
+    ),
+    path(
+    "<int:cafe_id>/deactivate/",
+    views.deactivate_cafe,
+    name="cafe-deactivate",
+    ),
+    path(
+    "<int:cafe_id>/reactivate/",
+    views.reactivate_cafe,
+    name="cafe-reactivate",
+    ),
 ]
