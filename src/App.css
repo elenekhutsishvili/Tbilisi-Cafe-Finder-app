@@ -1878,6 +1878,38 @@ body {
   }
 }
 
+.profile-detail {
+  min-width: 0;
+}
+
+.profile-email {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.profile-details {
+  min-width: 0;
+}
+
+.moderator-request-section,
+.admin-moderator-section {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-decoration {
+    display: none;
+  }
+}
+
 /* reviews page*/
 .reviews-link {
   display: block;
