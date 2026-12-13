@@ -120,9 +120,21 @@
         "alreadyLoggedIn": "You are already logged in",
         "signedInMessage": "You are currently signed in to your account.",
         "goToProfile": "Go to profile",
-        "verifyEmailRequired": "Please verify your email before logging in."
+        "verifyEmailRequired": "Please verify your email before logging in.",
+        "reactivateAccount": "Reactivate account"
 
     },
+
+    "reactivateAccount": {
+  "title": "Reactivate your account",
+  "description": "Enter your email and password to reactivate your account.",
+  "email": "Email address",
+  "password": "Password",
+  "submitting": "Reactivating...",
+  "submit": "Reactivate account",
+  "backToLogin": "Back to login",
+  "error": "Could not reactivate your account."
+},
     "register": {
         "title": "Sign up",
         "description": "Create an account to discover cafés and save your preferences.",
@@ -179,7 +191,11 @@
         "revokingModerator": "Removing access...",
         "revokeModeratorConfirm": "Are you sure you want to remove this user's moderator access?",
         "revokeModeratorError": "Could not remove moderator access.",
-        "manageCafes": "Manage cafés"
+        "manageCafes": "Manage cafés",
+"deactivateAccount": "Deactivate account",
+"deactivating": "Deactivating...",
+"deactivateConfirm": "Are you sure you want to deactivate your account?",
+"deactivateError": "Could not deactivate your account."
     },
 
     "createCafe": {
@@ -304,7 +320,7 @@
         "terms": "Terms & Conditions",
         "copyright": "© 2026 Tbilisi Café Finder",
         "phone": "+995 555 555 555",
-        "email": "TbilisiCafeFinder@gmail.com"
+        "email": "tbilisicafefinder@gmail.com"
     },
 
     "about": {

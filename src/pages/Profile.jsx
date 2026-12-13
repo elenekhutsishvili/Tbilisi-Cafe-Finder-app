@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -9,10 +9,12 @@ import {
   getModeratorRequests,
   reviewModeratorRequest,
   revokeModerator,
+  deactivateAccount,
 } from "../services/authService";
 
 function Profile() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const [user, setUser] = useState(null);
   const [moderatorRequest, setModeratorRequest] =
@@ -28,6 +30,8 @@ function Profile() {
     useState(false);
   const [revokingModeratorId, setRevokingModeratorId] =
     useState(null);
+  const [accountLoading, setAccountLoading] =
+    useState(false);
 
   const [error, setError] = useState("");
   const [moderatorError, setModeratorError] =
@@ -35,6 +39,8 @@ function Profile() {
   const [moderatorMessage, setModeratorMessage] =
     useState("");
   const [adminError, setAdminError] = useState("");
+  const [accountError, setAccountError] =
+    useState("");
 
   useEffect(() => {
     async function loadProfile() {
@@ -133,11 +139,10 @@ function Profile() {
     setModeratorMessage("");
 
     try {
-      const requestData =
-        await submitModeratorRequest(
-          token,
-          moderatorReason.trim()
-        );
+      const requestData = await submitModeratorRequest(
+        token,
+        moderatorReason.trim()
+      );
 
       setModeratorRequest(requestData);
       setModeratorReason("");
@@ -249,6 +254,44 @@ function Profile() {
     }
   }
 
+  async function handleDeactivateAccount() {
+    const token = localStorage.getItem("authToken");
+
+    if (!token || accountLoading) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      t(
+        "profile.deactivateConfirm",
+        "Are you sure you want to deactivate your account?"
+      )
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setAccountLoading(true);
+    setAccountError("");
+
+    try {
+      await deactivateAccount(token);
+
+      localStorage.removeItem("authToken");
+      navigate("/login");
+    } catch (accountRequestError) {
+      setAccountError(
+        accountRequestError.message ||
+          t(
+            "profile.deactivateError",
+            "Could not deactivate your account."
+          )
+      );
+      setAccountLoading(false);
+    }
+  }
+
   if (loading) {
     return (
       <main className="profile-page">
@@ -343,8 +386,6 @@ function Profile() {
               {initials}
             </div>
 
-           
-
             <div className="profile-actions">
               <Link
                 to="/preference"
@@ -390,6 +431,27 @@ function Profile() {
                 </Link>
               </>
             )}
+
+            <button
+              type="button"
+              className="profile-deactivate-button"
+              onClick={handleDeactivateAccount}
+              disabled={accountLoading}
+            >
+              {accountLoading
+                ? t(
+                    "profile.deactivating",
+                    "Deactivating..."
+                  )
+                : t(
+                    "profile.deactivateAccount",
+                    "Deactivate account"
+                  )}
+            </button>
+
+            {accountError && (
+              <p role="alert">{accountError}</p>
+            )}
           </div>
 
           <div className="profile-details">
@@ -403,7 +465,6 @@ function Profile() {
                 alt=""
                 className="profile-contact-icon"
               />
-
               {user.email}
             </p>
 
