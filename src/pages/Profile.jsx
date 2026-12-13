@@ -465,7 +465,9 @@ function Profile() {
                 alt=""
                 className="profile-contact-icon"
               />
-              {user.email}
+              <span className="profile-email">
+  {user.email}
+</span>
             </p>
 
             <p className="profile-created">
