@@ -3046,3 +3046,80 @@ body {
     line-height: 1.35;
   }
 }
+
+.cafe-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.cafe-edit-button,
+.cafe-deactivate-button {
+  display: inline-block;
+  padding: 11px 22px;
+  border: 2px solid #075b3f;
+  border-radius: 25px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.cafe-edit-button {
+  background-color: #075b3f;
+  color: white;
+}
+
+.cafe-edit-button:hover {
+  background-color: #4dc17d;
+  border-color: #4dc17d;
+}
+
+.cafe-deactivate-button {
+  border-color: #8a5a44;
+  background-color: transparent;
+  color: #8a5a44;
+}
+
+.cafe-deactivate-button:hover {
+  background-color: #8a5a44;
+  color: white;
+}
+
+.cafe-edit-button:disabled,
+.cafe-deactivate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cafe-management-error {
+  margin: 10px 0 20px;
+  color: #8a5a44;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.revoke-moderator-button {
+  margin-top: 12px;
+  padding: 10px 18px;
+  border: 2px solid #8a4b3a;
+  border-radius: 22px;
+  background-color: #fff7f3;
+  color: #8a4b3a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.revoke-moderator-button:hover {
+  background-color: #8a4b3a;
+  color: white;
+}
+
+.revoke-moderator-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

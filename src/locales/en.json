@@ -174,7 +174,11 @@
         "approve": "Approve",
         "reject": "Reject",
         "reviewError": "Could not review this request.",
-        "createCafe": "Create a café"
+        "createCafe": "Create a café",
+        "revokeModerator": "Remove moderator access",
+        "revokingModerator": "Removing access...",
+        "revokeModeratorConfirm": "Are you sure you want to remove this user's moderator access?",
+        "revokeModeratorError": "Could not remove moderator access."
     },
 
     "createCafe": {
@@ -202,7 +206,18 @@
         "submitting": "Creating...",
         "submit": "Create café"
     },
-    
+
+    "editCafe": {
+        "title": "Edit café",
+        "description": "Update the café information in English and Georgian.",
+        "back": "Back to café details",
+        "loading": "Loading café information...",
+        "success": "The café was updated successfully.",
+        "error": "Could not update the café.",
+        "saving": "Saving...",
+        "submit": "Save changes"
+    },
+
     "favorites": {
         "title": "Your Favorite Cafés",
         "description": "Your saved favorite cafés will appear here.",
@@ -226,8 +241,15 @@
         "viewReviews": "View reviews",
         "priceLevel": "Price level",
         "addFavorite": "Add café to favorites",
-        "removeFavorite": "Remove café from favorites"
+        "removeFavorite": "Remove café from favorites",
+        "createdBy": "Created by",
+        "edit": "Edit café",
+        "deactivate": "Deactivate café",
+        "updating": "Updating...",
+        "deactivateConfirm": "Are you sure you want to deactivate this café?",
+        "managementError": "Could not update this café."
     },
+
     "preferences": {
         "title": "Your Café Preferences",
         "description": "Choose what matters most to you when looking for a café in Tbilisi.",
