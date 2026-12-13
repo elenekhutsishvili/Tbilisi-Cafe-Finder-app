@@ -136,3 +136,25 @@ export function revokeModerator(token, userId) {
     }
   );
 }
+
+export async function deactivateAccount(token) {
+  return sendRequest("/deactivate/", {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+    body: JSON.stringify({
+      confirm: true,
+    }),
+  });
+}
+
+export async function reactivateAccount(email, password) {
+  return sendRequest("/reactivate/", {
+    method: "POST",
+    body: JSON.stringify({
+      email,
+      password,
+    }),
+  });
+}

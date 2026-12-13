@@ -1815,6 +1815,69 @@ body {
   margin: 45px auto 0;
 }
 
+.profile-deactivate-button {
+  align-self: center;
+  margin-top: 28px;
+  padding: 10px 22px;
+  border: 2px solid #8a6a55;
+  border-radius: 25px;
+  background-color: transparent;
+  color: #8a6a55;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+
+
+.profile-deactivate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-layout {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(180px, 300px);
+}
+
+.profile-main,
+.profile-details {
+  min-width: 0;
+}
+
+.moderator-request-section,
+.admin-moderator-section {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.admin-moderator-section {
+  min-width: 0;
+}
+
+.moderator-request-card {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.profile-decoration {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-decoration {
+    display: none;
+  }
+}
+
 /* reviews page*/
 .reviews-link {
   display: block;
@@ -3240,4 +3303,42 @@ body {
 
 .star-empty {
   color: #b7b7b7;
+}
+
+.auth-account-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+  color: #654632;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  text-align: center;
+}
+
+.auth-account-links a {
+  color: #075b3f;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.auth-account-links a:hover {
+  text-decoration: underline;
+}
+
+.auth-account-links span {
+  color: #654632;
+}
+
+@media (max-width: 500px) {
+  .auth-account-links {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .auth-account-links span {
+    display: none;
+  }
 }

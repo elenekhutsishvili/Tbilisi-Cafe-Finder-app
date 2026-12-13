@@ -150,15 +150,20 @@ function Login() {
             {t("login.signup", "Sign up")}
           </Link>
 
-          <Link
-            to="/forgot-password"
-            className="forgot-password"
-          >
-            {t(
-              "login.forgotPassword",
-              "Forgot password?"
-            )}
-          </Link>
+          <div className="auth-account-links">
+  <Link to="/forgot-password">
+    {t("login.forgotPassword", "Forgot password?")}
+  </Link>
+
+  <span>|</span>
+
+  <Link to="/reactivate-account">
+    {t(
+      "login.reactivateAccount",
+      "Reactivate account"
+    )}
+  </Link>
+</div>
         </div>
       </form>
     </main>
