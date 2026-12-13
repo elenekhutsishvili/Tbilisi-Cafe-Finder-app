@@ -34,6 +34,15 @@ export function loginUser(credentials) {
   });
 }
 
+export function logoutUser(token) {
+  return sendRequest("/logout/", {
+    method: "POST",
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+  });
+}
+
 export function getCurrentUser(token) {
   return sendRequest("/me/", {
     method: "GET",

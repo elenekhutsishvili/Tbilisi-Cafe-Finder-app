@@ -223,9 +223,6 @@ function CafeDetails() {
 
     if (id) {
       loadCafe();
-    } else {
-      setCafe(null);
-      setCafeLoading(false);
     }
 
     return () => {
