@@ -1,5 +1,6 @@
+import { API_BASE_URL } from "../config/api";
 
-const API_URL = "http://127.0.0.1:8000/api/cafes";
+const API_URL = `${API_BASE_URL}/cafes`;
 
 async function reviewsRequest(endpoint, options = {}, token = null) {
   const response = await fetch(`${API_URL}${endpoint}`, {

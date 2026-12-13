@@ -1,5 +1,6 @@
+import { API_BASE_URL } from "../config/api";
 
-const API_URL = "http://127.0.0.1:8000/api/favorites";
+const API_URL = `${API_BASE_URL}/favorites`;
 
 async function favoritesRequest(endpoint, token, options = {}) {
   if (!token) {

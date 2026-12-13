@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import { API_BASE_URL } from "../config/api";
+
 function RecommendedCafes({
   recommendations: providedRecommendations,
 }) {
@@ -38,8 +40,7 @@ function RecommendedCafes({
 
       try {
         const url =
-          `http://127.0.0.1:8000/api/recommendations/` +
-          `?lang=${language}`;
+          `${API_BASE_URL}/recommendations/?lang=${language}`;
 
         const options = requestPayload
           ? {

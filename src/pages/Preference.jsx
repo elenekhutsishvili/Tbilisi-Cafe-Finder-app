@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import { API_BASE_URL } from "../config/api";
 import NeighborhoodFilter from "../components/NeighborhoodFilter";
 import { getNeighborhoods } from "../services/cafeService";
 import useGeolocation from "../hooks/useGeolocation";
@@ -151,7 +152,7 @@ async function loadNeighborhoods() {
       }
 
       const response = await fetch(
-        `http://127.0.0.1:8000/api/recommendations/?lang=${language}`,
+        `${API_BASE_URL}/recommendations/?lang=${language}`,
         {
           method: "POST",
           headers: {
