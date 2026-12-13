@@ -1,4 +1,6 @@
 
+from urllib import request
+
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -6,7 +8,11 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from accounts.permissions import IsModeratorOrAdministrator
+from accounts.permissions import (
+    IsModeratorOrAdministrator,
+    can_manage_cafe,
+)
+
 from .models import Cafes, Review
 from accounts.models import User
 
@@ -16,7 +22,21 @@ from accounts.models import User
 def moderate_review(request, review_id):
     """Allow moderators and administrators to hide or restore reviews."""
 
-    review = get_object_or_404(Review, review_id=review_id)
+    review = get_object_or_404(
+    Review.objects.select_related("cafe"),
+    review_id=review_id,
+    )
+
+    if not can_manage_cafe(request.user, review.cafe):
+        return Response(
+        {
+            "detail": (
+                "You do not have permission to moderate "
+                "reviews for this café."
+            )
+        },
+        status=status.HTTP_403_FORBIDDEN,
+    )
 
     is_active = request.data.get("is_active")
 
@@ -44,10 +64,19 @@ def moderate_review(request, review_id):
 def moderation_reviews_list(request, cafe_id):
     """List active and hidden reviews for moderators."""
 
-    get_object_or_404(
-        Cafes,
-        cafe_id=cafe_id,
-        is_active=True,
+    cafe = get_object_or_404(
+    Cafes,
+    cafe_id=cafe_id,
+)
+    if not can_manage_cafe(request.user, cafe):
+        return Response(
+        {
+            "detail": (
+                "You do not have permission to moderate "
+                "reviews for this café."
+            )
+        },
+        status=status.HTTP_403_FORBIDDEN,
     )
 
     reviews = list(
