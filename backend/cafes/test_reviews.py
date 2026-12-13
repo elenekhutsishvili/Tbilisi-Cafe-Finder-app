@@ -78,18 +78,21 @@ class ReviewsAPITests(SimpleTestCase):
                 )
                 self.assertEqual(response.status_code, 400)
 
+
     @patch("cafes.reviews_views.get_object_or_404")
     def test_invalid_review_text_returns_400(self, mock_get):
         self.authenticate()
 
-        for text in ["", " ", "x" * 501]:
-            with self.subTest(text_length=len(text)):
+        for text in ["x" * 501, 123, ["invalid"]]:
+            with self.subTest(text=text):
                 response = self.client.post(
                     self.LIST_URL,
                     {"rating": 5, "review_text": text},
                     format="json",
                 )
+
                 self.assertEqual(response.status_code, 400)
+
 
     @patch("cafes.reviews_views.Review.objects.filter")
     @patch("cafes.reviews_views.get_object_or_404")
@@ -133,6 +136,63 @@ class ReviewsAPITests(SimpleTestCase):
         self.assertEqual(response.data["review_id"], 1)
         mock_create.assert_called_once()
 
+    @patch("cafes.reviews_views.transaction.atomic")
+    @patch("cafes.reviews_views.Review.objects.create")
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_create_rating_without_comment(
+        self, mock_get, mock_filter, mock_create, mock_atomic
+    ):
+        self.authenticate()
+        mock_atomic.return_value = nullcontext()
+        mock_filter.return_value.exists.return_value = False
+        mock_create.return_value = Mock(
+            review_id=2,
+            rating=5,
+            review_text="",
+        )
+
+        response = self.client.post(
+            self.LIST_URL,
+            {"rating": 5},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["review_text"], "")
+        self.assertEqual(
+            mock_create.call_args.kwargs["review_text"],
+            "",
+        )
+
+    @patch("cafes.reviews_views.transaction.atomic")
+    @patch("cafes.reviews_views.Review.objects.create")
+    @patch("cafes.reviews_views.Review.objects.filter")
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_create_rating_with_empty_comment(
+        self, mock_get, mock_filter, mock_create, mock_atomic
+    ):
+        self.authenticate()
+        mock_atomic.return_value = nullcontext()
+        mock_filter.return_value.exists.return_value = False
+        mock_create.return_value = Mock(
+            review_id=3,
+            rating=4,
+            review_text="",
+        )
+
+        response = self.client.post(
+            self.LIST_URL,
+            {"rating": 4, "review_text": "   "},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            mock_create.call_args.kwargs["review_text"],
+            "",
+        )
+
     @patch("cafes.reviews_views.get_object_or_404")
     def test_user_can_edit_own_review(self, mock_get):
         self.authenticate()
@@ -158,6 +218,37 @@ class ReviewsAPITests(SimpleTestCase):
             __import__("cafes.models", fromlist=["Review"]).Review,
             review_id=1,
             user_id=1,
+        )
+
+    @patch("cafes.reviews_views.get_object_or_404")
+    def test_user_can_remove_review_comment(self, mock_get):
+        self.authenticate()
+
+        review = Mock(
+            review_id=1,
+            rating=5,
+            review_text="Original review",
+        )
+        mock_get.return_value = review
+
+        response = self.client.patch(
+            self.DETAIL_URL,
+            {
+                "rating": 4,
+                "review_text": "",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(review.rating, 4)
+        self.assertEqual(review.review_text, "")
+        review.save.assert_called_once_with(
+            update_fields=[
+                "rating",
+                "review_text",
+                "updated_at",
+            ]
         )
 
     @patch("cafes.reviews_views.get_object_or_404")

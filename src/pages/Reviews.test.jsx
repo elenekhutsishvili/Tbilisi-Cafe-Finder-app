@@ -296,3 +296,102 @@ describe("Reviews Moderation", () => {
     );
   });
 });
+
+describe("Optional Review Comments", () => {
+  beforeEach(() => {
+    localStorage.setItem("authToken", "test-token");
+
+    mocks.getCurrentUser.mockResolvedValue({
+      role: "Regular User",
+    });
+
+    mocks.getCafeReviews.mockResolvedValue({
+      count: 0,
+      results: [],
+    });
+
+    mocks.addReview.mockResolvedValue({
+      review_id: 20,
+      rating: 5,
+      review_text: "",
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem("authToken");
+    vi.clearAllMocks();
+  });
+
+  it("allows submitting a rating without a comment", async () => {
+    const user = userEvent.setup();
+
+    renderPage();
+
+    const submitButton = await screen.findByRole("button", {
+      name: /submit/i,
+    });
+
+    await user.click(submitButton);
+
+    await waitFor(() => {
+      expect(mocks.addReview).toHaveBeenCalledWith(
+        "test-token",
+        1,
+        5,
+        ""
+      );
+    });
+  });
+
+  it("allows removing a comment when editing a review", async () => {
+    const user = userEvent.setup();
+
+    mocks.getCafeReviews.mockResolvedValue({
+      count: 1,
+      results: [
+        {
+          ...publicReview,
+          is_own_review: true,
+        },
+      ],
+    });
+
+    mocks.updateReview.mockResolvedValue({
+      review_id: 10,
+      rating: 4,
+      review_text: "",
+    });
+
+    renderPage();
+
+    await screen.findByText("Good coffee!");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /edit/i,
+      })
+    );
+
+    const commentInput = screen.getByDisplayValue("Good coffee!");
+
+    await user.clear(commentInput);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /save/i,
+      })
+    );
+
+    await waitFor(() => {
+      expect(mocks.updateReview).toHaveBeenCalledWith(
+        "test-token",
+        10,
+        {
+          rating: 4,
+          review_text: "",
+        }
+      );
+    });
+  });
+});

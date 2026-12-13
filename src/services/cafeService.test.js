@@ -12,6 +12,7 @@ import {
   getAmenities,
   getFoodCategories,
   uploadCafeImages,
+  getCafeById,
 } from "./cafeService";
 
 const coordinates = {
@@ -330,5 +331,60 @@ describe("Cafe Creation API Services", () => {
     ).rejects.toThrow("Invalid image.");
 
     localStorage.removeItem("authToken");
+  });
+});
+
+describe("Get Cafe By ID", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("retrieves a cafe by ID", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          cafe_id: 5,
+          name: "Test Cafe",
+          latitude: "41.710000",
+          longitude: "44.780000",
+          average_rating: "4.5",
+          review_count: 3,
+          food_categories: ["Georgian", "Italian"],
+        }),
+      })
+    );
+
+    const cafe = await getCafeById(5, "en");
+
+    expect(cafe.id).toBe(5);
+    expect(cafe.name).toBe("Test Cafe");
+    expect(cafe.latitude).toBe(41.71);
+    expect(cafe.longitude).toBe(44.78);
+    expect(cafe.average_rating).toBe(4.5);
+    expect(cafe.food_categories).toEqual([
+      "Georgian",
+      "Italian",
+    ]);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/5/?lang=en"
+    );
+  });
+
+  it("handles a cafe that does not exist", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 404,
+      })
+    );
+
+    await expect(
+      getCafeById(999, "en")
+    ).rejects.toThrow("Cafe not found.");
   });
 });
