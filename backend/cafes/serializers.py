@@ -1,3 +1,5 @@
+from urllib import request
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -230,11 +232,18 @@ class CafeCreateSerializer(serializers.ModelSerializer):
 
         current_time = timezone.now()
 
+        request = self.context.get("request")
+        created_by = None
+        
+        if request and request.user.is_authenticated:
+            created_by = request.user
+
         cafe = Cafes.objects.create(
             **validated_data,
             is_active=True,
             created_at=current_time,
             updated_at=current_time,
+            created_by=created_by,
         )
 
         for amenity_id in amenity_ids:
