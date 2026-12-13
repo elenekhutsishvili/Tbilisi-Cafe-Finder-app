@@ -41,72 +41,88 @@ function ReactivateAccount() {
   }
 
   return (
-    <main className="reactivate-page">
-      <section className="reactivate-card">
-        <h1>
-          {t(
-            "reactivateAccount.title",
-            "Reactivate your account"
-          )}
-        </h1>
+   <main className="reactivate-page">
+  <section className="reactivate-card">
+    <h1>
+      {t(
+        "reactivateAccount.title",
+        "Reactivate your account"
+      )}
+    </h1>
 
-        <p>
-          {t(
-            "reactivateAccount.description",
-            "Enter your email and password to reactivate your account."
-          )}
+    <p className="reactivate-description">
+      {t(
+        "reactivateAccount.description",
+        "Enter your email and password to reactivate your account."
+      )}
+    </p>
+
+    <form
+      className="reactivate-form"
+      onSubmit={handleSubmit}
+    >
+      <input
+        className="reactivate-input"
+        type="email"
+        value={email}
+        onChange={(event) =>
+          setEmail(event.target.value)
+        }
+        placeholder={t(
+          "reactivateAccount.email",
+          "Email address"
+        )}
+        required
+      />
+
+      <input
+        className="reactivate-input"
+        type="password"
+        value={password}
+        onChange={(event) =>
+          setPassword(event.target.value)
+        }
+        placeholder={t(
+          "reactivateAccount.password",
+          "Password"
+        )}
+        required
+      />
+
+      {error && (
+        <p className="reactivate-error" role="alert">
+          {error}
         </p>
+      )}
 
-        <form onSubmit={handleSubmit}>
-          <input
-            type="email"
-            value={email}
-            onChange={(event) =>
-              setEmail(event.target.value)
-            }
-            placeholder={t(
-              "reactivateAccount.email",
-              "Email address"
+      <button
+        className="reactivate-submit-button"
+        type="submit"
+        disabled={loading}
+      >
+        {loading
+          ? t(
+              "reactivateAccount.submitting",
+              "Reactivating..."
+            )
+          : t(
+              "reactivateAccount.submit",
+              "Reactivate account"
             )}
-            required
-          />
+      </button>
+    </form>
 
-          <input
-            type="password"
-            value={password}
-            onChange={(event) =>
-              setPassword(event.target.value)
-            }
-            placeholder={t(
-              "reactivateAccount.password",
-              "Password"
-            )}
-            required
-          />
-
-          {error && <p role="alert">{error}</p>}
-
-          <button type="submit" disabled={loading}>
-            {loading
-              ? t(
-                  "reactivateAccount.submitting",
-                  "Reactivating..."
-                )
-              : t(
-                  "reactivateAccount.submit",
-                  "Reactivate account"
-                )}
-          </button>
-        </form>
-
-        <Link to="/login">
-          {t(
-            "reactivateAccount.backToLogin",
-            "Back to login"
-          )}
-        </Link>
-      </section>
-    </main>
+    <Link
+      className="reactivate-back-link"
+      to="/login"
+    >
+      {t(
+        "reactivateAccount.backToLogin",
+        "Back to login"
+      )}
+    </Link>
+  </section>
+</main>
   );
 }
 
