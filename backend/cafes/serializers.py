@@ -160,7 +160,20 @@ class CafeSerializer(serializers.ModelSerializer):
     def get_review_count(self, cafe):
         return getattr(cafe, "review_count", 0)
 
+class CafeManagementSerializer(CafeSerializer):
+    is_active = serializers.BooleanField(read_only=True)
 
+    created_by_user_id = serializers.IntegerField(
+        source="created_by_id",
+        read_only=True,
+        allow_null=True,
+    )
+
+    class Meta(CafeSerializer.Meta):
+        fields = CafeSerializer.Meta.fields + [
+            "is_active",
+            "created_by_user_id",
+        ]
 
 class CafeCreateSerializer(serializers.ModelSerializer):
     amenity_ids = serializers.ListField(
