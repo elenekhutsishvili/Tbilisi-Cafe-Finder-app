@@ -26,6 +26,14 @@ class Cafes(models.Model):
         blank=True,
         null=True,
 )
+    created_by = models.ForeignKey(
+    "accounts.User",
+    on_delete=models.SET_NULL,
+    db_column="created_by_user_id",
+    related_name="created_cafes",
+    null=True,
+    blank=True,
+)
 
     is_active = models.BooleanField()
     created_at = models.DateTimeField()

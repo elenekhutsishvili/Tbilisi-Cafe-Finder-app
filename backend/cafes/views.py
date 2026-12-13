@@ -275,7 +275,8 @@ def neighborhood_list(request):
 @permission_classes([IsModeratorOrAdministrator])
 def cafe_create(request):
     serializer = CafeCreateSerializer(
-        data=request.data
+    data=request.data,
+    context={"request": request},
     )
 
     serializer.is_valid(raise_exception=True)

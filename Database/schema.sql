@@ -69,6 +69,8 @@ CREATE TABLE cafes (
     opening_hours TEXT,
     image_url JSONB DEFAULT '[]'::jsonb,
 
+    created_by_user_id INT NULL,
+
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
 
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -81,7 +83,12 @@ CREATE TABLE cafes (
         CHECK (latitude BETWEEN -90 AND 90),
 
     CONSTRAINT chk_cafe_longitude
-        CHECK (longitude BETWEEN -180 AND 180)
+        CHECK (longitude BETWEEN -180 AND 180),
+
+    CONSTRAINT fk_cafes_created_by
+    FOREIGN KEY (created_by_user_id)
+    REFERENCES users(user_id)
+    ON DELETE SET NULL
 );
 
 
