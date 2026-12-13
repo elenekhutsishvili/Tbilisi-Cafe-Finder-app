@@ -80,6 +80,7 @@ describe("Reviews API Service", () => {
         body: JSON.stringify({
           rating: 5,
           review_text: "Great coffee!",
+          is_anonymous: false,
         }),
         headers: expect.objectContaining({
           Authorization: "Token test-token",
@@ -153,6 +154,120 @@ describe("Reviews API Service", () => {
       "You have already reviewed this cafe."
     );
   });
+  it("submits an anonymous review", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        review_id: 3,
+        rating: 5,
+        review_text: "Great coffee!",
+        is_anonymous: true,
+      }),
+    });
+
+    await addReview(
+      "test-token",
+      1,
+      5,
+      "Great coffee!",
+      true
+    );
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/1/reviews/",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          rating: 5,
+          review_text: "Great coffee!",
+          is_anonymous: true,
+        }),
+      })
+    );
+  });
+
+  it("submits a public review explicitly", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        review_id: 4,
+        rating: 4,
+        review_text: "",
+        is_anonymous: false,
+      }),
+    });
+
+    await addReview("test-token", 1, 4, "", false);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/1/reviews/",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          rating: 4,
+          review_text: "",
+          is_anonymous: false,
+        }),
+      })
+    );
+  });
+
+  it("changes a public review to anonymous", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        review_id: 2,
+        is_anonymous: true,
+      }),
+    });
+
+    const result = await updateReview("test-token", 2, {
+      is_anonymous: true,
+    });
+
+    expect(result.is_anonymous).toBe(true);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/reviews/2/",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          is_anonymous: true,
+        }),
+      })
+    );
+  });
+
+  it("changes an anonymous review to public", async () => {
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        review_id: 2,
+        is_anonymous: false,
+      }),
+    });
+
+    const result = await updateReview("test-token", 2, {
+      is_anonymous: false,
+    });
+
+    expect(result.is_anonymous).toBe(false);
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/cafes/reviews/2/",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          is_anonymous: false,
+        }),
+      })
+    );
+  });
+
 });
 
 describe("Review Moderation API Service", () => {

@@ -339,7 +339,8 @@ describe("Optional Review Comments", () => {
         "test-token",
         1,
         5,
-        ""
+        "",
+        false
       );
     });
   });
@@ -390,6 +391,199 @@ describe("Optional Review Comments", () => {
         {
           rating: 4,
           review_text: "",
+          is_anonymous: false,
+        }
+      );
+    });
+  });
+});
+
+describe("Anonymous Reviews", () => {
+  beforeEach(() => {
+    localStorage.setItem("authToken", "test-token");
+
+    mocks.getCurrentUser.mockResolvedValue({
+      role: "Regular User",
+    });
+
+    mocks.getCafeReviews.mockResolvedValue({
+      count: 0,
+      results: [],
+    });
+
+    mocks.addReview.mockResolvedValue({
+      review_id: 20,
+      rating: 5,
+      review_text: "",
+      is_anonymous: true,
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem("authToken");
+    vi.clearAllMocks();
+  });
+
+  it("allows submitting an anonymous review", async () => {
+    const user = userEvent.setup();
+
+    renderPage();
+
+    const checkbox = screen.getByLabelText("Post anonymously");
+    await user.click(checkbox);
+
+    expect(checkbox.checked).toBe(true);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: /submit/i,
+      })
+    );
+
+    await waitFor(() => {
+      expect(mocks.addReview).toHaveBeenCalledWith(
+        "test-token",
+        1,
+        5,
+        "",
+        true
+      );
+    });
+  });
+
+  it("resets anonymity after submitting a review", async () => {
+    const user = userEvent.setup();
+
+    renderPage();
+
+    const checkbox = screen.getByLabelText("Post anonymously");
+
+    await user.click(checkbox);
+
+    expect(checkbox.checked).toBe(true);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: /submit/i,
+      })
+    );
+
+    await waitFor(() => {
+      expect(checkbox.checked).toBe(false);
+    });
+  });
+
+  it("allows changing a public review to anonymous", async () => {
+    const user = userEvent.setup();
+
+    mocks.getCafeReviews.mockResolvedValue({
+      count: 1,
+      results: [
+        {
+          ...publicReview,
+          is_own_review: true,
+          is_anonymous: false,
+        },
+      ],
+    });
+
+    mocks.updateReview.mockResolvedValue({
+      review_id: 10,
+      rating: 4,
+      review_text: "Good coffee!",
+      is_anonymous: true,
+    });
+
+    renderPage();
+
+    await screen.findByText("Good coffee!");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /edit/i,
+      })
+    );
+
+    const checkbox = document.getElementById("edit-anonymous-10");
+
+    await user.click(checkbox);
+
+    expect(checkbox.checked).toBe(true);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /save/i,
+      })
+    );
+
+    await waitFor(() => {
+      expect(mocks.updateReview).toHaveBeenCalledWith(
+        "test-token",
+        10,
+        {
+          rating: 4,
+          review_text: "Good coffee!",
+          is_anonymous: true,
+        }
+      );
+    });
+  });
+
+  it("allows changing an anonymous review to public", async () => {
+    const user = userEvent.setup();
+
+    mocks.getCafeReviews.mockResolvedValue({
+      count: 1,
+      results: [
+        {
+          ...publicReview,
+          reviewer: "Anonymous User",
+          is_own_review: true,
+          is_anonymous: true,
+        },
+      ],
+    });
+
+    mocks.updateReview.mockResolvedValue({
+      review_id: 10,
+      rating: 4,
+      review_text: "Good coffee!",
+      is_anonymous: false,
+    });
+
+    renderPage();
+
+    await screen.findByText("Good coffee!");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /edit/i,
+      })
+    );
+
+    const checkbox = document.getElementById("edit-anonymous-10");
+
+    expect(checkbox.checked).toBe(true);
+
+    await user.click(checkbox);
+
+    expect(checkbox.checked).toBe(false);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /save/i,
+      })
+    );
+
+    await waitFor(() => {
+      expect(mocks.updateReview).toHaveBeenCalledWith(
+        "test-token",
+        10,
+        {
+          rating: 4,
+          review_text: "Good coffee!",
+          is_anonymous: false,
         }
       );
     });

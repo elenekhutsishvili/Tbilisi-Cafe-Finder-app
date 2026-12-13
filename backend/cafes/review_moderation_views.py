@@ -87,11 +87,23 @@ def moderation_reviews_list(request, cafe_id):
 
     user_ids = [review.user_id for review in reviews]
 
-    user_names = dict(
-        User.objects.filter(
+    user_details = {
+        user.user_id: user
+        for user in User.objects.filter(
             user_id__in=user_ids
-        ).values_list("user_id", "full_name")
-    )
+        )
+    }
+
+    def get_reviewer_name(review):
+        user = user_details.get(review.user_id)
+
+        if user is None:
+            return "Unknown user"
+
+        if not user.is_active or review.is_anonymous:
+            return "Anonymous User"
+
+        return user.full_name
 
     results = [
         {
@@ -99,10 +111,8 @@ def moderation_reviews_list(request, cafe_id):
             "cafe_id": review.cafe_id,
             "rating": review.rating,
             "review_text": review.review_text,
-            "reviewer": user_names.get(
-                review.user_id,
-                "Unknown user",
-            ),
+            "reviewer": get_reviewer_name(review),
+            "is_anonymous": review.is_anonymous,
             "is_active": review.is_active,
             "is_own_review": (
                 request.user.is_authenticated
