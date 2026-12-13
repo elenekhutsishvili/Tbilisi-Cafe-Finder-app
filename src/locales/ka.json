@@ -35,7 +35,7 @@
         "location": "მდებარეობა",
         "noRating": "რეიტინგი ჯერ არ არის",
         "details": "დეტალების ნახვა",
-        "searchPlaceholder": "მოძებნე სახელით ან მდებარეობით",
+        "searchPlaceholder": "მოძებნე სახელით",
         "searchAriaLabel": "კაფეების ძიება",
         "preferencesButton": "პრეფერენსებით გაფილტვრა"
     },
@@ -72,7 +72,7 @@
         "title": "აღმოაჩინე კაფეები თბილისში",
         "description": "აღმოაჩინე თბილისის კაფეები ინტერაქტიული რუკის დახმარებით.",
         "neighborhoodError": "უბნების ჩატვირთვა ვერ მოხერხდა.",
-        "searchPlaceholder": "მოძებნე კაფე ან მდებარეობა",
+        "searchPlaceholder": "მოძებნე კაფე სახელით",
         "searchAriaLabel": "კაფეების ძიება",
         "showMyLocation": "ჩემი მდებარეობის ჩვენება",
         "hideMyLocation": "ჩემი მდებარეობის დამალვა",
@@ -247,7 +247,8 @@
         "deactivate": "კაფის გაუქმება",
         "updating": "ახლდება...",
         "deactivateConfirm": "დარწმუნებული ხართ, რომ გსურთ ამ კაფის გაუქმება?",
-        "managementError": "კაფის განახლება ვერ მოხერხდა."
+        "managementError": "კაფის განახლება ვერ მოხერხდა.",
+        "foodCategories": "კვების კატეგორიები"
     },
 
     "preferences": {

@@ -331,15 +331,31 @@ export default function CafeMap({
                 )}
 
                 <p className="map-rating">
-                  {cafe.average_rating == null ? (
-                    t("cafe.noRating")
-                  ) : (
-                    <>
-                      ★★★★★{" "}
-                      {cafe.average_rating}
-                    </>
-                  )}
-                </p>
+  {cafe.average_rating == null ? (
+    t("cafe.noRating")
+  ) : (
+    <>
+      <span className="map-stars">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <span
+            key={star}
+            className={
+              star <=
+              Math.round(
+                Number(cafe.average_rating)
+              )
+                ? "star-filled"
+                : "star-empty"
+            }
+          >
+            ★
+          </span>
+        ))}
+      </span>{" "}
+      {cafe.average_rating}
+    </>
+  )}
+</p>
 
                 <Link
                   to={`/cafe-details/${

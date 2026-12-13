@@ -20,7 +20,6 @@ import {
 
 import { getCurrentUser } from "../services/authService";
 
-
 function DetailRow({ icon, label, children }) {
   return (
     <div className="detail-row">
@@ -34,7 +33,6 @@ function DetailRow({ icon, label, children }) {
   );
 }
 
-
 function getLocalizedValue(cafe, field, language) {
   return (
     cafe[`${field}_${language}`] ||
@@ -45,10 +43,8 @@ function getLocalizedValue(cafe, field, language) {
   );
 }
 
-
 function getCafeImages(cafe) {
-  const imageData =
-    cafe?.image_urls ?? cafe?.image_url;
+  const imageData = cafe?.image_urls ?? cafe?.image_url;
 
   const images = Array.isArray(imageData)
     ? imageData
@@ -69,66 +65,95 @@ function getCafeImages(cafe) {
     .filter(Boolean);
 }
 
-
 function getAmenityKey(amenity) {
-  const value = amenity.toLowerCase();
+  const value = String(amenity).toLowerCase().trim();
 
-  if (value.includes("wifi")) {
+  if (
+    value.includes("wifi") ||
+    value.includes("wi-fi")
+  ) {
     return "wifi";
   }
 
   if (
     value.includes("quiet") ||
-    value.includes("noise")
+    value.includes("noise") ||
+    value.includes("მშვიდი") ||
+    value.includes("გარემო")
   ) {
     return "quiet";
   }
 
-  if (value.includes("laptop")) {
+  if (
+    value.includes("laptop") ||
+    value.includes("ლეპტოპ")
+  ) {
     return "laptop_friendly";
   }
 
-  if (value.includes("outdoor")) {
+  if (
+    value.includes("outdoor") ||
+    value.includes("გარე")
+  ) {
     return "outdoor_seating";
   }
 
-  if (value.includes("pet")) {
+  if (
+    value.includes("pet") ||
+    value.includes("შინაური") ||
+    value.includes("ცხოველ")
+  ) {
     return "pet_friendly";
   }
 
   return amenity;
 }
 
-
 function getAmenityIcon(amenity) {
-  const value = amenity.toLowerCase();
+  const icons = {
+    wifi: "wifi-icon.png",
+    quiet: "noise-icon.png",
+    laptop_friendly: "laptop-icon.png",
+    outdoor_seating: "food-icon.png",
+    pet_friendly: "pet-icon.png",
+  };
 
-  if (value.includes("wifi")) {
-    return "wifi-icon.png";
+  return icons[getAmenityKey(amenity)] || "wifi-icon.png";
+}
+
+function getFoodCategoryKey(category) {
+  const value = String(category).toLowerCase().trim();
+
+  if (
+    value.includes("georgian") ||
+    value.includes("ქართული")
+  ) {
+    return "georgian";
   }
 
   if (
-    value.includes("quiet") ||
-    value.includes("noise")
+    value.includes("asian") ||
+    value.includes("აზიური")
   ) {
-    return "noise-icon.png";
+    return "asian";
   }
 
-  if (value.includes("laptop")) {
-    return "laptop-icon.png";
+  if (
+    value.includes("mexican") ||
+    value.includes("მექსიკური")
+  ) {
+    return "mexican";
   }
 
-  if (value.includes("outdoor")) {
-    return "food-icon.png";
+  if (
+    value.includes("italian") ||
+    value.includes("იტალიური")
+  ) {
+    return "italian";
   }
 
-  if (value.includes("pet")) {
-    return "pet-icon.png";
-  }
-
-  return "wifi-icon.png";
+  return null;
 }
-
 
 function CafeDetails() {
   const location = useLocation();
@@ -149,34 +174,23 @@ function CafeDetails() {
 
   const [cafeLoading, setCafeLoading] =
     useState(true);
-
-  const [cafeError, setCafeError] =
-    useState("");
-
+  const [cafeError, setCafeError] = useState("");
   const [favoriteError, setFavoriteError] =
     useState("");
-
   const [currentImageIndex, setCurrentImageIndex] =
     useState(0);
-
   const [isFavorite, setIsFavorite] =
     useState(false);
-
   const [favoriteLoading, setFavoriteLoading] =
     useState(true);
-
   const [favoriteSubmitting, setFavoriteSubmitting] =
     useState(false);
-
   const [canManageCafe, setCanManageCafe] =
     useState(false);
-
   const [managementLoading, setManagementLoading] =
     useState(false);
-
   const [managementError, setManagementError] =
     useState("");
-
 
   useEffect(() => {
     let active = true;
@@ -219,14 +233,11 @@ function CafeDetails() {
     };
   }, [id, language]);
 
-
   useEffect(() => {
     let active = true;
 
     async function checkFavorite() {
-      const token = localStorage.getItem(
-        "authToken"
-      );
+      const token = localStorage.getItem("authToken");
 
       if (!token || !cafeId) {
         setIsFavorite(false);
@@ -270,14 +281,11 @@ function CafeDetails() {
     };
   }, [cafeId, language]);
 
-
   useEffect(() => {
     let active = true;
 
     async function checkManagementAccess() {
-      const token = localStorage.getItem(
-        "authToken"
-      );
+      const token = localStorage.getItem("authToken");
 
       if (!token) {
         setCanManageCafe(false);
@@ -298,8 +306,8 @@ function CafeDetails() {
         setCanManageCafe(
           user.role_id === 2 ||
           user.role_id === 3 ||
-          roleName === "administrator" ||
-          roleName === "moderator"
+          roleName.includes("administrator") ||
+          roleName.includes("moderator")
         );
       } catch {
         if (active) {
@@ -315,9 +323,7 @@ function CafeDetails() {
     };
   }, []);
 
-
   const cafeImages = getCafeImages(cafe);
-
 
   function showPreviousImage() {
     setCurrentImageIndex((currentIndex) =>
@@ -327,7 +333,6 @@ function CafeDetails() {
     );
   }
 
-
   function showNextImage() {
     setCurrentImageIndex((currentIndex) =>
       currentIndex === cafeImages.length - 1
@@ -336,11 +341,8 @@ function CafeDetails() {
     );
   }
 
-
   async function toggleFavorite() {
-    const token = localStorage.getItem(
-      "authToken"
-    );
+    const token = localStorage.getItem("authToken");
 
     if (!token) {
       setFavoriteError(
@@ -368,10 +370,7 @@ function CafeDetails() {
         await removeFavorite(token, cafeId);
         setIsFavorite(false);
       } else {
-        await addFavorite(
-          token,
-          Number(cafeId)
-        );
+        await addFavorite(token, Number(cafeId));
         setIsFavorite(true);
       }
     } catch (error) {
@@ -380,7 +379,6 @@ function CafeDetails() {
       setFavoriteSubmitting(false);
     }
   }
-
 
   async function handleDeactivateCafe() {
     if (managementLoading) {
@@ -417,7 +415,6 @@ function CafeDetails() {
     }
   }
 
-
   if (cafeLoading) {
     return (
       <main className="cafe-details-page">
@@ -431,7 +428,6 @@ function CafeDetails() {
     );
   }
 
-
   if (!cafe) {
     return (
       <main className="cafe-details-page">
@@ -443,16 +439,12 @@ function CafeDetails() {
             )}
         </h1>
 
-        <Link
-          to="/cafe"
-          className="back-button"
-        >
+        <Link to="/cafe" className="back-button">
           {t("cafeDetails.back")}
         </Link>
       </main>
     );
   }
-
 
   const cafeName = getLocalizedValue(
     cafe,
@@ -488,13 +480,20 @@ function CafeDetails() {
           }
         );
 
+  const rating =
+    cafe.average_rating == null
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            5,
+            Math.round(Number(cafe.average_rating))
+          )
+        );
 
   return (
     <main className="cafe-details-page">
-      <Link
-        to="/cafe"
-        className="back-button"
-      >
+      <Link to="/cafe" className="back-button">
         {t("cafeDetails.back")}
       </Link>
 
@@ -542,16 +541,16 @@ function CafeDetails() {
               </>
             )}
           </div>
-        </div>
-
-        <div className="cafe-details-info">
-          <h1>{cafeName}</h1>
 
           {cafeDescription && (
             <p className="cafe-details-description">
               {cafeDescription}
             </p>
           )}
+        </div>
+
+        <div className="cafe-details-info">
+          <h1>{cafeName}</h1>
 
           {cafe.created_by_name && (
             <DetailRow
@@ -572,10 +571,7 @@ function CafeDetails() {
                 state={{ cafe }}
                 className="cafe-edit-button"
               >
-                {t(
-                  "cafeDetails.edit",
-                  "Edit café"
-                )}
+                {t("cafeDetails.edit", "Edit café")}
               </Link>
 
               <button
@@ -644,10 +640,6 @@ function CafeDetails() {
           </DetailRow>
 
           <div className="detail-row">
-            <span className="star-icon">
-              ★
-            </span>
-
             <p>
               <strong>
                 {t("cafeDetails.rating")}:{" "}
@@ -657,8 +649,22 @@ function CafeDetails() {
                 t("cafeDetails.noRating")
               ) : (
                 <>
-                  <span className="stars">
-                    ★★★★★
+                  <span
+                    className="stars"
+                    aria-label={`${rating} out of 5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span
+                        key={star}
+                        className={
+                          star <= rating
+                            ? "star-filled"
+                            : "star-empty"
+                        }
+                      >
+                        ★
+                      </span>
+                    ))}
                   </span>{" "}
                   {cafe.average_rating}
                 </>
@@ -702,24 +708,40 @@ function CafeDetails() {
             </div>
           </section>
 
-          <section className="details-amenities">
-            <h3>
+          <section className="details-food-categories">
+            <h3 className="food-categories-title">
+              <img
+                src="/icons/food-icon.png"
+                alt=""
+                className="food-category-heading-icon"
+              />
+
               {t(
                 "cafeDetails.foodCategories",
                 "Food Categories"
               )}
             </h3>
 
-            <div className="amenities-grid">
+            <div className="food-categories-grid">
               {(cafe.food_categories || []).map(
-                (category) => (
-                  <div
-                    className="amenity-item"
-                    key={category}
-                  >
-                    <span>{category}</span>
-                  </div>
-                )
+                (category) => {
+                  const categoryKey =
+                    getFoodCategoryKey(category);
+
+                  return (
+                    <span
+                      className="food-category-item"
+                      key={category}
+                    >
+                      {categoryKey
+                        ? t(
+                            `preferences.foodCategories.${categoryKey}`,
+                            category
+                          )
+                        : category}
+                    </span>
+                  );
+                }
               )}
             </div>
           </section>
@@ -735,9 +757,7 @@ function CafeDetails() {
                 "cafeDetails.reviews"
               )}: `}
             >
-              {t(
-                "cafeDetails.viewReviews"
-              )}
+              {t("cafeDetails.viewReviews")}
             </DetailRow>
           </Link>
 
