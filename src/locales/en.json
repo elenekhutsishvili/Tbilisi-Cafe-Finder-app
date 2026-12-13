@@ -378,6 +378,7 @@
         "submit": "Add review",
         "postedBy": "Posted by",
         "anonymous": "Anonymous user",
+        "postAnonymously": "Post anonymously",
         "loginRequired": "You should be logged in to add a review.",
         "commentRequired": "Please write a review.",
         "loading": "Loading...",

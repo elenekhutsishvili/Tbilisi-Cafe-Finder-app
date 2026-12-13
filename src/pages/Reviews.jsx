@@ -41,6 +41,7 @@ function Reviews() {
   const [reviews, setReviews] = useState([]);
   const [rating, setRating] = useState("5");
   const [comment, setComment] = useState("");
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [reviewError, setReviewError] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +49,7 @@ function Reviews() {
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [editRating, setEditRating] = useState("5");
   const [editComment, setEditComment] = useState("");
+  const [editIsAnonymous, setEditIsAnonymous] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [canModerate, setCanModerate] = useState(false);
   const [moderationMode, setModerationMode] = useState(false);
@@ -165,7 +167,8 @@ function Reviews() {
         token,
         cafeId,
         Number(rating),
-        reviewText
+        reviewText,
+        isAnonymous
       );
 
       const data = moderationMode
@@ -174,6 +177,7 @@ function Reviews() {
       setReviews(data.results);
       setComment("");
       setRating("5");
+      setIsAnonymous(false);
     } catch (error) {
       setReviewError(error.message);
     } finally {
@@ -184,7 +188,8 @@ function Reviews() {
   function startEditing(review) {
     setEditingReviewId(review.review_id);
     setEditRating(String(review.rating));
-    setEditComment(review.review_text);
+    setEditComment(review.review_text ?? "");
+    setEditIsAnonymous(review.is_anonymous === true);
     setReviewError("");
   }
 
@@ -192,6 +197,7 @@ function Reviews() {
     setEditingReviewId(null);
     setEditRating("5");
     setEditComment("");
+    setEditIsAnonymous(false);
     setReviewError("");
   }
 
@@ -221,26 +227,21 @@ function Reviews() {
     setReviewError("");
 
     try {
-      const updated = await updateReview(
+      await updateReview(
         token,
         reviewId,
         {
           rating: Number(editRating),
           review_text: reviewText,
+          is_anonymous: editIsAnonymous,
         }
       );
 
-      setReviews((previous) =>
-        previous.map((review) =>
-          review.review_id === reviewId
-            ? {
-              ...review,
-              rating: updated.rating,
-              review_text: updated.review_text,
-            }
-            : review
-        )
-      );
+      const refreshedReviews = moderationMode
+        ? await getModerationReviews(cafeId, token)
+        : await getCafeReviews(cafeId, token);
+
+      setReviews(refreshedReviews.results);
 
       cancelEditing();
     } catch (error) {
@@ -462,6 +463,21 @@ function Reviews() {
                     />
 
                     <small>{editComment.length}/500</small>
+                    <label
+                      htmlFor={`edit-anonymous-${review.review_id}`}
+                      className="review-anonymous-option"
+                    >
+                      <input
+                        type="checkbox"
+                        id={`edit-anonymous-${review.review_id}`}
+                        checked={editIsAnonymous}
+                        onChange={(event) =>
+                          setEditIsAnonymous(event.target.checked)
+                        }
+                        disabled={actionLoading}
+                      />
+                      {t("reviews.postAnonymously", "Post anonymously")}
+                    </label>
 
                     <div className="review-actions">
                       <button
@@ -494,7 +510,9 @@ function Reviews() {
 
                     <small>
                       {t("reviews.postedBy")}{" "}
-                      {review.reviewer}
+                      {review.reviewer === "Anonymous User"
+                        ? t("reviews.anonymous", "Anonymous User")
+                        : review.reviewer}
                     </small>
 
                     {review.is_own_review && (
@@ -549,60 +567,75 @@ function Reviews() {
             ))}
           </div>
         )}
-
-        <form
-          className="review-form"
-          onSubmit={handleSubmit}
-        >
-          <h3>{t("reviews.addReview")}</h3>
-
-          <label htmlFor="rating">
-            {t("reviews.rating")}
-          </label>
-
-          <select
-            id="rating"
-            value={rating}
-            onChange={(event) =>
-              setRating(event.target.value)
-            }
-            disabled={submitting}
+        {editingReviewId === null && (
+          <form
+            className="review-form"
+            onSubmit={handleSubmit}
           >
-            <option value="5">★★★★★ - 5</option>
-            <option value="4">★★★★☆ - 4</option>
-            <option value="3">★★★☆☆ - 3</option>
-            <option value="2">★★☆☆☆ - 2</option>
-            <option value="1">★☆☆☆☆ - 1</option>
-          </select>
+            <h3>{t("reviews.addReview")}</h3>
 
-          <label htmlFor="comment">
-            {t("reviews.yourReview")}
-          </label>
+            <label htmlFor="rating">
+              {t("reviews.rating")}
+            </label>
 
-          <textarea
-            id="comment"
-            value={comment}
-            onChange={(event) =>
-              setComment(event.target.value)
-            }
-            placeholder={t("reviews.placeholder")}
-            rows="5"
-            maxLength={500}
-            disabled={submitting}
-          />
+            <select
+              id="rating"
+              value={rating}
+              onChange={(event) =>
+                setRating(event.target.value)
+              }
+              disabled={submitting}
+            >
+              <option value="5">★★★★★ - 5</option>
+              <option value="4">★★★★☆ - 4</option>
+              <option value="3">★★★☆☆ - 3</option>
+              <option value="2">★★☆☆☆ - 2</option>
+              <option value="1">★☆☆☆☆ - 1</option>
+            </select>
 
-          <small>{comment.length}/500</small>
+            <label htmlFor="comment">
+              {t("reviews.yourReview")}
+            </label>
 
-          <button
-            type="submit"
-            className="submit-review-button"
-            disabled={submitting}
-          >
-            {submitting
-              ? t("reviews.submitting", "Submitting...")
-              : t("reviews.submit")}
-          </button>
-        </form>
+            <textarea
+              id="comment"
+              value={comment}
+              onChange={(event) =>
+                setComment(event.target.value)
+              }
+              placeholder={t("reviews.placeholder")}
+              rows="5"
+              maxLength={500}
+              disabled={submitting}
+            />
+
+            <small>{comment.length}/500</small>
+            <label
+              htmlFor="post-anonymous"
+              className="review-anonymous-option"
+            >
+              <input
+                type="checkbox"
+                id="post-anonymous"
+                checked={isAnonymous}
+                onChange={(event) =>
+                  setIsAnonymous(event.target.checked)
+                }
+                disabled={submitting}
+              />
+              {t("reviews.postAnonymously", "Post anonymously")}
+            </label>
+
+            <button
+              type="submit"
+              className="submit-review-button"
+              disabled={submitting}
+            >
+              {submitting
+                ? t("reviews.submitting", "Submitting...")
+                : t("reviews.submit")}
+            </button>
+          </form>)}
       </section>
     </main>
   );
