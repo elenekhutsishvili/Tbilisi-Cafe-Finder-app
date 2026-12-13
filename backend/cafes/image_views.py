@@ -17,7 +17,10 @@ from rest_framework.decorators import (
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
-from accounts.permissions import IsModeratorOrAdministrator
+from accounts.permissions import (
+    IsModeratorOrAdministrator,
+    can_manage_cafe,
+)
 
 from .image_uploads import (
     build_cafe_image_path,
@@ -59,6 +62,17 @@ def upload_cafe_images(request, cafe_id):
                 Cafes.objects.select_for_update(),
                 cafe_id=cafe_id,
             )
+
+            if not can_manage_cafe(request.user, cafe):
+                return Response(
+                    {
+                        "detail": (
+                            "You do not have permission to manage "
+                            "images for this café."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
             existing_images = cafe.image_url or []
 
@@ -175,6 +189,17 @@ def delete_cafe_image(request, cafe_id):
             cafe_id=cafe_id,
         )
 
+        if not can_manage_cafe(request.user, cafe):
+            return Response(
+                {
+                    "detail": (
+                        "You do not have permission to manage "
+                        "images for this café."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         existing_images = cafe.image_url or []
 
         if not isinstance(existing_images, list):
@@ -257,6 +282,17 @@ def set_primary_cafe_image(request, cafe_id):
             Cafes.objects.select_for_update(),
             cafe_id=cafe_id,
         )
+
+        if not can_manage_cafe(request.user, cafe):
+            return Response(
+                {
+                    "detail": (
+                        "You do not have permission to manage "
+                        "images for this café."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         images = cafe.image_url or []
 
