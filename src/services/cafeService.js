@@ -319,3 +319,128 @@ export async function getCafeById(cafeId, language = "en") {
     review_count: Number(cafe.review_count ?? 0),
   };
 }
+
+export async function updateCafe(cafeId, cafeData) {
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    throw new Error("Authentication is required.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/cafes/${cafeId}/update/`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Token ${token}`,
+      },
+      body: JSON.stringify(cafeData),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.detail ||
+        data.error ||
+        "Could not update café."
+    );
+  }
+
+  return data;
+}
+
+
+export async function deactivateCafe(cafeId) {
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    throw new Error("Authentication is required.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/cafes/${cafeId}/deactivate/`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.detail ||
+        data.error ||
+        "Could not deactivate café."
+    );
+  }
+
+  return data;
+}
+
+
+export async function reactivateCafe(cafeId) {
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    throw new Error("Authentication is required.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/cafes/${cafeId}/reactivate/`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.detail ||
+        data.error ||
+        "Could not reactivate café."
+    );
+  }
+
+  return data;
+}
+
+export async function getManagedCafes() {
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    throw new Error("Authentication is required.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/cafes/management/`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Token ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.detail ||
+        data.error ||
+        "Could not load café management data."
+    );
+  }
+
+  return data.results || data;
+}
+

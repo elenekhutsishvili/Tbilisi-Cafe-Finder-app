@@ -124,3 +124,15 @@ export function verifyEmail(uidb64, token) {
     }
   );
 }
+
+export function revokeModerator(token, userId) {
+  return sendRequest(
+    `/admin/users/${userId}/revoke-moderator/`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${token}`,
+      },
+    }
+  );
+}

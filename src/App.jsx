@@ -21,6 +21,8 @@ import RecommendationPreview from "./pages/RecommendationPreview";
 import Terms from "./pages/Terms";
 import CreateCafe from "./pages/CreateCafe";
 import VerifyEmail from "./pages/VerifyEmail";
+import EditCafe from "./pages/EditCafe";
+import CafeManagement from "./pages/CafeManagement";
 
 function App() {
   return (
@@ -70,6 +72,16 @@ function App() {
           path="/create-cafe"
           element={<CreateCafe />}
         />
+
+        <Route
+  path="/edit-cafe/:id"
+  element={<EditCafe />}
+/>
+
+<Route
+  path="/cafe-management"
+  element={<CafeManagement />}
+/>
       </Routes>
 
       <Footer />
