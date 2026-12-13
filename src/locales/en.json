@@ -35,7 +35,7 @@
         "location": "Location",
         "noRating": "No rating yet",
         "details": "See details",
-        "searchPlaceholder": "Search by name",
+        "searchPlaceholder": "Search by café name",
         "searchAriaLabel": "Search cafés",
         "preferencesButton": "Filter by preferences"
     },
@@ -192,10 +192,10 @@
         "revokeModeratorConfirm": "Are you sure you want to remove this user's moderator access?",
         "revokeModeratorError": "Could not remove moderator access.",
         "manageCafes": "Manage cafés",
-"deactivateAccount": "Deactivate account",
-"deactivating": "Deactivating...",
-"deactivateConfirm": "Are you sure you want to deactivate your account?",
-"deactivateError": "Could not deactivate your account."
+        "deactivateAccount": "Deactivate account",
+        "deactivating": "Deactivating...",
+        "deactivateConfirm": "Are you sure you want to deactivate your account?",
+        "deactivateError": "Could not deactivate your account."
     },
 
     "createCafe": {
@@ -232,7 +232,8 @@
         "success": "The café was updated successfully.",
         "error": "Could not update the café.",
         "saving": "Saving...",
-        "submit": "Save changes"
+        "submit": "Save changes",
+        "permissionError": "You do not have permission to manage this café."
     },
 
     "favorites": {

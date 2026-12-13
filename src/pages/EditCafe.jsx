@@ -15,7 +15,6 @@ import {
 
 import "./CreateCafe.css";
 
-
 const INITIAL_FORM = {
   name_en: "",
   name_ka: "",
@@ -31,44 +30,55 @@ const INITIAL_FORM = {
   opening_hours: "",
 };
 
-
 function EditCafe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
   const language =
-    i18n.resolvedLanguage === "ka"
-      ? "ka"
-      : "en";
+    i18n.resolvedLanguage === "ka" ? "ka" : "en";
 
   const [formData, setFormData] =
     useState(INITIAL_FORM);
-
-  const [amenities, setAmenities] =
-    useState([]);
-
+  const [amenities, setAmenities] = useState([]);
   const [foodCategories, setFoodCategories] =
     useState([]);
-
   const [selectedAmenities, setSelectedAmenities] =
     useState([]);
-
   const [selectedCategories, setSelectedCategories] =
     useState([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] =
     useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const [error, setError] =
-    useState("");
+  function getErrorMessage(
+    requestError,
+    fallbackKey,
+    fallbackMessage
+  ) {
+    const message = String(
+      requestError?.message || ""
+    );
 
-  const [success, setSuccess] =
-    useState("");
+    const isPermissionError =
+      message.toLowerCase().includes("permission") ||
+      message.toLowerCase().includes("manage this café") ||
+      message.toLowerCase().includes("manage this cafe");
 
+    if (isPermissionError) {
+      return t(
+        "editCafe.permissionError",
+        "You do not have permission to manage this café."
+      );
+    }
+
+    return (
+      message ||
+      t(fallbackKey, fallbackMessage)
+    );
+  }
 
   useEffect(() => {
     let active = true;
@@ -149,21 +159,16 @@ function EditCafe() {
             })
             .map((category) => category.category_id);
 
-        setSelectedAmenities(
-          selectedAmenityIds
-        );
-
-        setSelectedCategories(
-          selectedCategoryIds
-        );
+        setSelectedAmenities(selectedAmenityIds);
+        setSelectedCategories(selectedCategoryIds);
       } catch (loadError) {
         if (active) {
           setError(
-            loadError.message ||
-              t(
-                "editCafe.error",
-                "Could not load café information."
-              )
+            getErrorMessage(
+              loadError,
+              "editCafe.error",
+              "Could not load café information."
+            )
           );
         }
       } finally {
@@ -182,7 +187,6 @@ function EditCafe() {
     };
   }, [id, language, t]);
 
-
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -192,28 +196,21 @@ function EditCafe() {
     }));
   }
 
-
   function toggleAmenity(amenityId) {
     setSelectedAmenities((previous) =>
       previous.includes(amenityId)
-        ? previous.filter(
-            (id) => id !== amenityId
-          )
+        ? previous.filter((id) => id !== amenityId)
         : [...previous, amenityId]
     );
   }
 
-
   function toggleCategory(categoryId) {
     setSelectedCategories((previous) =>
       previous.includes(categoryId)
-        ? previous.filter(
-            (id) => id !== categoryId
-          )
+        ? previous.filter((id) => id !== categoryId)
         : [...previous, categoryId]
     );
   }
-
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -232,10 +229,8 @@ function EditCafe() {
         name_ka: formData.name_ka,
         description_en: formData.description_en,
         description_ka: formData.description_ka,
-        neighborhood_en:
-          formData.neighborhood_en,
-        neighborhood_ka:
-          formData.neighborhood_ka,
+        neighborhood_en: formData.neighborhood_en,
+        neighborhood_ka: formData.neighborhood_ka,
         address_en: formData.address_en,
         address_ka: formData.address_ka,
         latitude: Number(formData.latitude),
@@ -258,17 +253,16 @@ function EditCafe() {
       }, 1000);
     } catch (submitError) {
       setError(
-        submitError.message ||
-          t(
-            "editCafe.error",
-            "Could not update the café."
-          )
+        getErrorMessage(
+          submitError,
+          "editCafe.error",
+          "Could not update the café."
+        )
       );
     } finally {
       setSubmitting(false);
     }
   }
-
 
   if (loading) {
     return (
@@ -285,7 +279,6 @@ function EditCafe() {
     );
   }
 
-
   return (
     <main className="create-cafe-page">
       <section className="create-cafe-card">
@@ -300,10 +293,7 @@ function EditCafe() {
         </Link>
 
         <h1>
-          {t(
-            "editCafe.title",
-            "Edit café"
-          )}
+          {t("editCafe.title", "Edit café")}
         </h1>
 
         <p className="create-cafe-description">
@@ -348,7 +338,6 @@ function EditCafe() {
                 "createCafe.nameEnglish",
                 "Café name in English"
               )}
-
               <input
                 name="name_en"
                 value={formData.name_en}
@@ -362,7 +351,6 @@ function EditCafe() {
                 "createCafe.descriptionEnglish",
                 "Description in English"
               )}
-
               <textarea
                 name="description_en"
                 value={formData.description_en}
@@ -377,7 +365,6 @@ function EditCafe() {
                 "createCafe.neighborhoodEnglish",
                 "Neighborhood in English"
               )}
-
               <input
                 name="neighborhood_en"
                 value={formData.neighborhood_en}
@@ -391,7 +378,6 @@ function EditCafe() {
                 "createCafe.addressEnglish",
                 "Address in English"
               )}
-
               <input
                 name="address_en"
                 value={formData.address_en}
@@ -414,7 +400,6 @@ function EditCafe() {
                 "createCafe.nameGeorgian",
                 "Café name in Georgian"
               )}
-
               <input
                 name="name_ka"
                 value={formData.name_ka}
@@ -428,7 +413,6 @@ function EditCafe() {
                 "createCafe.descriptionGeorgian",
                 "Description in Georgian"
               )}
-
               <textarea
                 name="description_ka"
                 value={formData.description_ka}
@@ -443,7 +427,6 @@ function EditCafe() {
                 "createCafe.neighborhoodGeorgian",
                 "Neighborhood in Georgian"
               )}
-
               <input
                 name="neighborhood_ka"
                 value={formData.neighborhood_ka}
@@ -457,7 +440,6 @@ function EditCafe() {
                 "createCafe.addressGeorgian",
                 "Address in Georgian"
               )}
-
               <input
                 name="address_ka"
                 value={formData.address_ka}
@@ -481,7 +463,6 @@ function EditCafe() {
                   "createCafe.latitude",
                   "Latitude"
                 )}
-
                 <input
                   type="number"
                   name="latitude"
@@ -499,7 +480,6 @@ function EditCafe() {
                   "createCafe.longitude",
                   "Longitude"
                 )}
-
                 <input
                   type="number"
                   name="longitude"
@@ -517,7 +497,6 @@ function EditCafe() {
                   "createCafe.priceLevel",
                   "Price level"
                 )}
-
                 <select
                   name="price_level"
                   value={formData.price_level}
@@ -525,15 +504,24 @@ function EditCafe() {
                   required
                 >
                   <option value="1">
-                    $ - Affordable
+                    {t(
+                      "createCafe.priceAffordable",
+                      "$ - Affordable"
+                    )}
                   </option>
 
                   <option value="2">
-                    $$ - Moderate
+                    {t(
+                      "createCafe.priceModerate",
+                      "$$ - Moderate"
+                    )}
                   </option>
 
                   <option value="3">
-                    $$$ - Expensive
+                    {t(
+                      "createCafe.priceExpensive",
+                      "$$$ - Expensive"
+                    )}
                   </option>
                 </select>
               </label>
@@ -543,7 +531,6 @@ function EditCafe() {
                   "createCafe.openingHours",
                   "Opening hours"
                 )}
-
                 <input
                   name="opening_hours"
                   value={formData.opening_hours}
@@ -584,7 +571,6 @@ function EditCafe() {
                         )
                       }
                     />
-
                     {amenityName}
                   </label>
                 );
@@ -622,7 +608,6 @@ function EditCafe() {
                         )
                       }
                     />
-
                     {categoryName}
                   </label>
                 );
@@ -636,10 +621,7 @@ function EditCafe() {
             disabled={submitting}
           >
             {submitting
-              ? t(
-                  "editCafe.saving",
-                  "Saving..."
-                )
+              ? t("editCafe.saving", "Saving...")
               : t(
                   "editCafe.submit",
                   "Save changes"
