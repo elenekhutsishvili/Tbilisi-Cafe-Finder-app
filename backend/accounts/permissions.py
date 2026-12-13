@@ -34,3 +34,21 @@ class IsAuthenticatedActiveUser(BasePermission):
             and request.user.is_authenticated
             and request.user.is_active
         )
+
+def can_manage_cafe(user, cafe):
+    if not (
+        user
+        and user.is_authenticated
+        and user.is_active
+    ):
+        return False
+
+    # Administrators can manage every café.
+    if user.role_id == 2:
+        return True
+
+    # Moderators can manage only cafés they created.
+    return (
+        user.role_id == 3
+        and cafe.created_by_id == user.user_id
+    )
