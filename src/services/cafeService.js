@@ -413,3 +413,34 @@ export async function reactivateCafe(cafeId) {
 
   return data;
 }
+
+export async function getManagedCafes() {
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    throw new Error("Authentication is required.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/cafes/management/`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Token ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.detail ||
+        data.error ||
+        "Could not load café management data."
+    );
+  }
+
+  return data.results || data;
+}
+

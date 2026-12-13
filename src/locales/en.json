@@ -178,7 +178,8 @@
         "revokeModerator": "Remove moderator access",
         "revokingModerator": "Removing access...",
         "revokeModeratorConfirm": "Are you sure you want to remove this user's moderator access?",
-        "revokeModeratorError": "Could not remove moderator access."
+        "revokeModeratorError": "Could not remove moderator access.",
+        "manageCafes": "Manage cafés"
     },
 
     "createCafe": {
@@ -421,5 +422,22 @@
         "expired": "This verification link has expired.",
         "loading": "Verifying your email...",
         "login": "Go to login"
-    }
+    },
+
+    "management": {
+    "title": "Manage cafés",
+    "back": "Back to profile",
+    "loading": "Loading café management...",
+    "noCafes": "No cafés available.",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "createdBy": "Created by",
+    "edit": "Edit café",
+    "deactivate": "Deactivate café",
+    "reactivate": "Reactivate café",
+    "working": "Please wait...",
+    "deactivateConfirm": "Are you sure you want to deactivate this café?",
+    "reactivateConfirm": "Are you sure you want to reactivate this café?"
+}
 }

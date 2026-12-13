@@ -1541,18 +1541,7 @@ body {
   font-weight: bold;
 }
 
-.edit-profile-button {
-  margin-top: 35px;
-  padding: 14px 35px;
-  border: 3px solid #075b3f;
-  border-radius: 35px;
-  background-color: #c9d8c5;
-  color: #075b3f;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 19px;
-  font-weight: bold;
-  cursor: pointer;
-}
+
 
 .profile-actions {
   display: flex;
@@ -1818,6 +1807,12 @@ body {
   .profile-created {
     margin-top: 35px;
   }
+}
+
+.profile-management-button {
+  display: block;
+  width: fit-content;
+  margin: 45px auto 0;
 }
 
 /* reviews page*/
@@ -3122,4 +3117,19 @@ body {
 .revoke-moderator-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.cafe-management-page {
+  min-height: 70vh;
+  padding: 45px 24px 70px;
+  background-color: #f8f4ef;
+  color: #075b3f;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.cafe-management-card {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 25px 35px 45px;
+  box-sizing: border-box;
 }

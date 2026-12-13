@@ -343,15 +343,7 @@ function Profile() {
               {initials}
             </div>
 
-            <button
-              type="button"
-              className="edit-profile-button"
-            >
-              {t(
-                "profile.edit",
-                "Edit profile"
-              )}
-            </button>
+           
 
             <div className="profile-actions">
               <Link
@@ -376,15 +368,27 @@ function Profile() {
             </div>
 
             {canManageCafes && (
-              <Link
-                to="/create-cafe"
-                className="profile-outline-button profile-create-cafe-button"
-              >
-                {t(
-                  "profile.createCafe",
-                  "Create a café"
-                )}
-              </Link>
+              <>
+                <Link
+                  to="/cafe-management"
+                  className="profile-outline-button profile-management-button"
+                >
+                  {t(
+                    "profile.manageCafes",
+                    "Manage cafés"
+                  )}
+                </Link>
+
+                <Link
+                  to="/create-cafe"
+                  className="profile-outline-button profile-create-cafe-button"
+                >
+                  {t(
+                    "profile.createCafe",
+                    "Create a café"
+                  )}
+                </Link>
+              </>
             )}
           </div>
 
@@ -399,6 +403,7 @@ function Profile() {
                 alt=""
                 className="profile-contact-icon"
               />
+
               {user.email}
             </p>
 
