@@ -22,6 +22,7 @@ class CafeSerializer(serializers.ModelSerializer):
     neighborhood = serializers.SerializerMethodField()
     address = serializers.SerializerMethodField()
     amenities = serializers.SerializerMethodField()
+    food_categories = serializers.SerializerMethodField()
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
 
@@ -41,6 +42,7 @@ class CafeSerializer(serializers.ModelSerializer):
             "image_url",
             "image_urls",
             "amenities",
+            "food_categories",
             "average_rating",
             "review_count",
         ]
@@ -79,6 +81,21 @@ class CafeSerializer(serializers.ModelSerializer):
         return [
             getattr(
                 relationship.amenity,
+                f"name_{language}"
+            )
+            for relationship in relationships
+        ]
+
+    def get_food_categories(self, cafe):
+        language = self.get_language()
+
+        relationships = CafeFoodCategories.objects.filter(
+            cafe=cafe
+        ).select_related("category")
+
+        return [
+            getattr(
+                relationship.category,
                 f"name_{language}"
             )
             for relationship in relationships

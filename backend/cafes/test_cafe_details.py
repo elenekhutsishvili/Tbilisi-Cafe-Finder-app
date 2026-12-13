@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 from django.http import Http404
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
+from cafes.serializers import CafeSerializer
 
 @override_settings(ALLOWED_HOSTS=["localhost", "testserver"])
 
@@ -85,4 +86,82 @@ class CafeDetailsAPITests(SimpleTestCase):
         self.assertEqual(
             len(response.data["image_urls"]),
             3,
+        )
+
+@override_settings(ALLOWED_HOSTS=["localhost", "testserver"])
+class CafeFoodCategorySerializerTests(SimpleTestCase):
+
+    @patch("cafes.serializers.CafeFoodCategories.objects.filter")
+    def test_food_categories_in_english(self, mock_filter):
+        cafe = Mock(cafe_id=1)
+
+        relationship = Mock()
+        relationship.category.name_en = "Georgian"
+        relationship.category.name_ka = "ქართული"
+
+        mock_filter.return_value.select_related.return_value = [
+            relationship
+        ]
+
+        serializer = CafeSerializer(
+            context={
+                "request": Mock(
+                    query_params={"lang": "en"}
+                )
+            }
+        )
+
+        result = serializer.get_food_categories(cafe)
+
+        self.assertEqual(result, ["Georgian"])
+        mock_filter.assert_called_once_with(cafe=cafe)
+
+    @patch("cafes.serializers.CafeFoodCategories.objects.filter")
+    def test_food_categories_in_georgian(self, mock_filter):
+        cafe = Mock(cafe_id=1)
+
+        relationship = Mock()
+        relationship.category.name_en = "Georgian"
+        relationship.category.name_ka = "ქართული"
+
+        mock_filter.return_value.select_related.return_value = [
+            relationship
+        ]
+
+        serializer = CafeSerializer(
+            context={
+                "request": Mock(
+                    query_params={"lang": "ka"}
+                )
+            }
+        )
+
+        result = serializer.get_food_categories(cafe)
+
+        self.assertEqual(result, ["ქართული"])
+
+    @patch("cafes.serializers.CafeFoodCategories.objects.filter")
+    def test_cafe_without_food_categories(self, mock_filter):
+        cafe = Mock(cafe_id=1)
+
+        mock_filter.return_value.select_related.return_value = []
+
+        serializer = CafeSerializer(
+            context={
+                "request": Mock(
+                    query_params={"lang": "en"}
+                )
+            }
+        )
+
+        result = serializer.get_food_categories(cafe)
+
+        self.assertEqual(result, [])
+
+    def test_food_categories_in_serializer_fields(self):
+        serializer = CafeSerializer()
+
+        self.assertIn(
+            "food_categories",
+            serializer.fields,
         )
