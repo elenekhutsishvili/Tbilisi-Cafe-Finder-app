@@ -1909,7 +1909,31 @@ body {
   font-size: 19px;
   font-weight: bold;
 }
+/* Anonymous review checkbox */
+.review-form .review-anonymous-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: normal;
+  color: #075b3f;
+  cursor: pointer;
+}
 
+.review-anonymous-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #075b3f;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.review-anonymous-option input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
 .review-form select,
 .review-form textarea {
   padding: 10px;

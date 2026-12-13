@@ -28,7 +28,13 @@ async function reviewsRequest(endpoint, options = {}, token = null) {
   return data;
 }
 
-export function addReview(token, cafeId, rating, reviewText) {
+export function addReview(
+  token,
+  cafeId,
+  rating,
+  reviewText,
+  isAnonymous = false
+) {
   return reviewsRequest(
     `/${cafeId}/reviews/`,
     {
@@ -36,6 +42,7 @@ export function addReview(token, cafeId, rating, reviewText) {
       body: JSON.stringify({
         rating: Number(rating),
         review_text: reviewText,
+        is_anonymous: isAnonymous,
       }),
     },
     token
