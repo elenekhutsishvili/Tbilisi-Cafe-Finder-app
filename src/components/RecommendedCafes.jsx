@@ -117,13 +117,33 @@ function RecommendedCafes({
     );
   }
 
-  const sortedRecommendations = [
-    ...recommendations,
-  ].sort(
-    (a, b) =>
-      (b.match_percentage ?? -1) -
-      (a.match_percentage ?? -1)
+  const sortedRecommendations = [...recommendations].sort((a, b) => {
+  const matchA = a.match_percentage;
+  const matchB = b.match_percentage;
+
+  if (matchA == null && matchB != null) return 1;
+  if (matchA != null && matchB == null) return -1;
+
+  if (matchA !== matchB) {
+    return (matchB ?? -1) - (matchA ?? -1);
+  }
+
+  const ratingA = a.average_rating;
+  const ratingB = b.average_rating;
+
+  if (ratingA == null && ratingB != null) return 1;
+  if (ratingA != null && ratingB == null) return -1;
+
+  if (ratingA !== ratingB) {
+    return (ratingB ?? -1) - (ratingA ?? -1);
+  }
+
+  return (a.name ?? "").localeCompare(
+    b.name ?? "",
+    undefined,
+    { sensitivity: "base" }
   );
+});
 
   return (
     <section className="recommendations-section">

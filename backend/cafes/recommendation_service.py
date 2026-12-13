@@ -1,5 +1,6 @@
 from .models import Cafes, CafeAmenities, CafeFoodCategories
 from .scoring import calculate_distance
+from django.db.models import Avg, Q
 
 
 # Convert English database amenity names into stable scoring keys.
@@ -23,9 +24,15 @@ def get_cafes_for_recommendations(
 
     # Get all active cafes from PostgreSQL.
     cafes = list(
-        Cafes.objects.filter(is_active=True)
-        .order_by("cafe_id")
+    Cafes.objects.filter(is_active=True)
+    .annotate(
+        average_rating=Avg(
+            "reviews__rating",
+            filter=Q(reviews__is_active=True),
+        )
     )
+    .order_by("cafe_id")
+)
 
     # Prepare amenities and food categories for each cafe.
     amenities_by_cafe = {
@@ -63,6 +70,7 @@ def get_cafes_for_recommendations(
     for cafe in cafes:
         latitude = float(cafe.latitude)
         longitude = float(cafe.longitude)
+        average_rating = getattr(cafe, "average_rating", None)
 
         distance_km = None
 
@@ -78,6 +86,11 @@ def get_cafes_for_recommendations(
             "cafe_id": cafe.cafe_id,
             "name": getattr(cafe, f"name_{language}"),
             "price_level": cafe.price_level,
+            "average_rating": (
+                round(float(average_rating), 2)
+                if average_rating is not None
+                else None
+                ),
             "distance_km": distance_km,
             "amenities": amenities_by_cafe[cafe.cafe_id],
             "food_category_ids": categories_by_cafe[cafe.cafe_id],
