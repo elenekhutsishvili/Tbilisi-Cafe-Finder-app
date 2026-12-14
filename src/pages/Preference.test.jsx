@@ -12,6 +12,7 @@ import {
   render,
   screen,
   within,
+  waitFor,
 } from "@testing-library/react";
 
 import userEvent from "@testing-library/user-event";
@@ -27,10 +28,17 @@ import Preference from "./Preference";
 const mocks = vi.hoisted(() => ({
   getNeighborhoods: vi.fn(),
   getLocation: vi.fn(),
+  getSavedPreferences: vi.fn(),
+  savePreferences: vi.fn(),
 }));
 
 vi.mock("../services/cafeService", () => ({
   getNeighborhoods: mocks.getNeighborhoods,
+}));
+
+vi.mock("../services/preferencesService", () => ({
+  getSavedPreferences: mocks.getSavedPreferences,
+  savePreferences: mocks.savePreferences,
 }));
 
 vi.mock("../hooks/useGeolocation", () => ({
@@ -131,6 +139,24 @@ beforeEach(() => {
     latitude: 41.7151,
     longitude: 44.8271,
   });
+  localStorage.removeItem("authToken");
+
+  mocks.getSavedPreferences.mockResolvedValue({
+    max_price_level: null,
+    max_distance_km: null,
+    preferred_food_category_id: null,
+    amenities: {
+      wifi: "no_preference",
+      quiet: "no_preference",
+      laptop_friendly: "no_preference",
+      outdoor_seating: "no_preference",
+      pet_friendly: "no_preference",
+    },
+  });
+
+  mocks.savePreferences.mockImplementation(
+    async (_token, preferences) => preferences
+  );
 
   vi.stubGlobal(
     "fetch",
@@ -145,6 +171,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.removeItem("authToken");
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -368,5 +395,130 @@ describe("User Preference Form", () => {
     expect(payload.amenities.wifi).toBe(
       "no_preference"
     );
+  });
+});
+
+describe("FR-23 Persistent User Preferences", () => {
+  it("loads saved preferences for an authenticated user", async () => {
+    localStorage.setItem("authToken", "test-token");
+
+    mocks.getSavedPreferences.mockResolvedValue({
+      max_price_level: 2,
+      max_distance_km: 3,
+      preferred_food_category_id: 4,
+      amenities: {
+        wifi: "required",
+        quiet: "preferred",
+        laptop_friendly: "no_preference",
+        outdoor_seating: "no_preference",
+        pet_friendly: "no_preference",
+      },
+    });
+
+    const { container } = renderPreference();
+
+    await waitFor(() => {
+      expect(container.querySelector("#price").value).toBe("2");
+      expect(container.querySelector("#distance").value).toBe("3");
+      expect(container.querySelector("#food").value).toBe("4");
+      expect(container.querySelector("#wifi").value).toBe("required");
+      expect(container.querySelector("#quiet").value).toBe("preferred");
+    });
+
+    expect(mocks.getSavedPreferences).toHaveBeenCalledWith(
+      "test-token"
+    );
+  });
+
+  it("saves preferences before generating recommendations", async () => {
+    localStorage.setItem("authToken", "test-token");
+
+    const user = userEvent.setup();
+    const { container } = renderPreference();
+
+    await waitFor(() => {
+      expect(mocks.getSavedPreferences).toHaveBeenCalled();
+    });
+
+    await user.selectOptions(
+      container.querySelector("#price"),
+      "2"
+    );
+
+    await user.selectOptions(
+      container.querySelector("#wifi"),
+      "required"
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Get recommendations",
+      })
+    );
+
+    await screen.findByTestId("recommendation-preview");
+
+    expect(mocks.savePreferences).toHaveBeenCalledWith(
+      "test-token",
+      expect.objectContaining({
+        max_price_level: 2,
+        max_distance_km: null,
+        preferred_food_category_id: null,
+        amenities: expect.objectContaining({
+          wifi: "required",
+        }),
+      })
+    );
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("does not save preferences for guest users", async () => {
+    const user = userEvent.setup();
+
+    renderPreference();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Get recommendations",
+      })
+    );
+
+    await screen.findByTestId("recommendation-preview");
+
+    expect(mocks.getSavedPreferences).not.toHaveBeenCalled();
+    expect(mocks.savePreferences).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("shows an error if saving preferences fails", async () => {
+    localStorage.setItem("authToken", "test-token");
+
+    mocks.savePreferences.mockRejectedValue(
+      new Error("Could not save preferences.")
+    );
+
+    const user = userEvent.setup();
+
+    renderPreference();
+
+    await waitFor(() => {
+      expect(mocks.getSavedPreferences).toHaveBeenCalled();
+    });
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Get recommendations",
+      })
+    );
+
+    expect(
+      await screen.findByRole("alert")
+    ).toHaveProperty(
+      "textContent",
+      "Could not save preferences."
+    );
+
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
