@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,7 @@ import { API_BASE_URL } from "../config/api";
 import NeighborhoodFilter from "../components/NeighborhoodFilter";
 import { getNeighborhoods } from "../services/cafeService";
 import useGeolocation from "../hooks/useGeolocation";
+import { getSavedPreferences, savePreferences, } from "../services/preferencesService";
 
 const initialPreferences = {
   neighborhood: "",
@@ -60,6 +62,8 @@ function Preference() {
   const [preferences, setPreferences] =
     useState(initialPreferences);
 
+  const [isLoadingPreferences, setIsLoadingPreferences] =
+    useState(Boolean(localStorage.getItem("authToken")));
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] =
     useState(false);
@@ -71,34 +75,89 @@ function Preference() {
     useState("");
 
   useEffect(() => {
+    const token = localStorage.getItem("authToken");
+
+    if (!token) {
+      setIsLoadingPreferences(false);
+      return;
+    }
+
     let active = true;
 
-async function loadNeighborhoods() {
-  try {
-    const results = await getNeighborhoods(language);
+    async function loadSavedPreferences() {
+      try {
+        const saved = await getSavedPreferences(token);
 
-    if (active) {
-      setNeighborhoods(results);
-      setNeighborhoodError("");
+        if (!active) return;
 
-      // Reset the selected neighborhood when language changes.
-      setPreferences((previous) => ({
-        ...previous,
-        neighborhood: "",
-      }));
+        setPreferences((previous) => ({
+          ...previous,
+          max_price_level:
+            saved.max_price_level == null
+              ? ""
+              : String(saved.max_price_level),
+          max_distance_km:
+            saved.max_distance_km == null
+              ? ""
+              : String(saved.max_distance_km),
+          preferred_food_category_id:
+            saved.preferred_food_category_id == null
+              ? ""
+              : String(saved.preferred_food_category_id),
+          amenities: {
+            ...initialPreferences.amenities,
+            ...saved.amenities,
+          },
+        }));
+      } catch (error) {
+        if (active) {
+          setMessage(
+            error.message || "Could not load saved preferences."
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoadingPreferences(false);
+        }
+      }
     }
-  } catch {
-    if (active) {
-      setNeighborhoods([]);
-      setNeighborhoodError(
-        t(
-          "preferences.neighborhoodError",
-          "Could not load neighborhoods."
-        )
-      );
+
+    loadSavedPreferences();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadNeighborhoods() {
+      try {
+        const results = await getNeighborhoods(language);
+
+        if (active) {
+          setNeighborhoods(results);
+          setNeighborhoodError("");
+
+          // Reset the selected neighborhood when language changes.
+          setPreferences((previous) => ({
+            ...previous,
+            neighborhood: "",
+          }));
+        }
+      } catch {
+        if (active) {
+          setNeighborhoods([]);
+          setNeighborhoodError(
+            t(
+              "preferences.neighborhoodError",
+              "Could not load neighborhoods."
+            )
+          );
+        }
+      }
     }
-  }
-}
 
 
     loadNeighborhoods();
@@ -144,14 +203,35 @@ async function loadNeighborhoods() {
         ...preferences,
       };
 
+      const token = localStorage.getItem("authToken");
+
+      if (token) {
+        await savePreferences(token, {
+          max_price_level:
+            preferences.max_price_level === ""
+              ? null
+              : Number(preferences.max_price_level),
+          max_distance_km:
+            preferences.max_distance_km === ""
+              ? null
+              : Number(preferences.max_distance_km),
+          preferred_food_category_id:
+            preferences.preferred_food_category_id === ""
+              ? null
+              : Number(preferences.preferred_food_category_id),
+          amenities: preferences.amenities,
+        });
+      }
+
+
       let locationUnavailable = false;
-      
+
       if (preferences.max_distance_km !== "") {
         try {
           const position = await getLocation();
           payload.user_latitude = position.latitude;
           payload.user_longitude = position.longitude;
-        
+
         } catch (error) {
           // Continue without distance scoring if location is unavailable.
           if ([0, 1, 2, 3].includes(error.code)) {
@@ -178,10 +258,10 @@ async function loadNeighborhoods() {
       if (!response.ok) {
         throw new Error(
           data.error ||
-            t(
-              "preferences.recommendationError",
-              "Could not load recommendations."
-            )
+          t(
+            "preferences.recommendationError",
+            "Could not load recommendations."
+          )
         );
       }
 
@@ -217,10 +297,10 @@ async function loadNeighborhoods() {
       } else {
         setMessage(
           error.message ||
-            t(
-              "preferences.recommendationError",
-              "Could not load recommendations."
-            )
+          t(
+            "preferences.recommendationError",
+            "Could not load recommendations."
+          )
         );
       }
     } finally {
@@ -474,7 +554,7 @@ async function loadNeighborhoods() {
                     id={amenity.key}
                     value={
                       preferences.amenities[
-                        amenity.key
+                      amenity.key
                       ]
                     }
                     onChange={(event) =>
@@ -495,14 +575,14 @@ async function loadNeighborhoods() {
         <button
           type="submit"
           className="save-preferences-button"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoadingPreferences}
         >
           {isSubmitting
             ? t("preferences.loading", "Loading...")
             : t(
-                "preferences.getRecommendations",
-                "Get recommendations"
-              )}
+              "preferences.getRecommendations",
+              "Get recommendations"
+            )}
         </button>
 
         {message && (
