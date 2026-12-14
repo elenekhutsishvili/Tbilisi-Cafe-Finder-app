@@ -43,6 +43,7 @@ function Reviews() {
   const [comment, setComment] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [reviewError, setReviewError] = useState("");
+  const [reviewSuccess, setReviewSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -161,6 +162,7 @@ function Reviews() {
 
     setSubmitting(true);
     setReviewError("");
+    setReviewSuccess("");
 
     try {
       await addReview(
@@ -169,6 +171,10 @@ function Reviews() {
         Number(rating),
         reviewText,
         isAnonymous
+      );
+
+      setReviewSuccess(
+        t("reviews.submitSuccess", "Review submitted successfully!")
       );
 
       const data = moderationMode
@@ -410,6 +416,12 @@ function Reviews() {
         {reviewError && (
           <p role="alert" className="review-error">
             {reviewError}
+          </p>
+        )}
+
+        {reviewSuccess && (
+          <p role="status" className="review-success">
+            {reviewSuccess}
           </p>
         )}
 
